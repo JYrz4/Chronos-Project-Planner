@@ -1,0 +1,216 @@
+{
+  "capturedAt": "2026-12-23T15:44:58.874Z",
+  "nodeVersion": "v24.16.0",
+  "experiments": {
+    "exp1_kolischNonDelaySuboptimal": {
+      "exactOptimalMakespan": 6,
+      "exactNodesVisited": 1358,
+      "exactSchedule": {
+        "A": [
+          [
+            0,
+            1
+          ]
+        ],
+        "B": [
+          [
+            3,
+            6
+          ]
+        ],
+        "C": [
+          [
+            1,
+            3
+          ]
+        ],
+        "D": [
+          [
+            0,
+            1
+          ]
+        ],
+        "E": [
+          [
+            3,
+            5
+          ]
+        ]
+      },
+      "parallelSgsNonDelayMakespan": 7,
+      "serialSgsPriorityMakespan": 7,
+      "serialSgsBetterOrderMakespan": 6,
+      "doubleJustifiedFromParallelMakespan": 7,
+      "nonDelayMissedOptimal": true,
+      "note": "Las reglas non-delay (Parallel SGS) y la lista [A,B,C,D,E] pierden el óptimo global 6 (entregan 7) porque B ocupa 2/4 en t=0..3 e impide arrancar C(3/4) en t=1."
+    },
+    "exp2_backwardAndInfeasible": {
+      "feasible": {
+        "ok": true,
+        "startMin": 2,
+        "makespan": 8,
+        "sched": {
+          "A": [
+            [
+              5,
+              8
+            ]
+          ],
+          "B": [
+            [
+              2,
+              5
+            ]
+          ]
+        }
+      },
+      "infeasible": {
+        "ok": false,
+        "reason": "No feasible slot for B"
+      }
+    },
+    "exp3_autoSplitAndProvenance": {
+      "nonPreemptiveMakespan": 8,
+      "nonPreemptiveSched": {
+        "U": [
+          [
+            4,
+            8
+          ]
+        ]
+      },
+      "autoSplitMakespan": 6,
+      "autoSplitSched": {
+        "U": [
+          [
+            0,
+            2
+          ],
+          [
+            4,
+            6
+          ]
+        ]
+      },
+      "splitsCreated": 1,
+      "userCutPreservedAfterUnlevel": true
+    },
+    "exp4_dedicationContours": {
+      "flat": {
+        "averagePct": 100,
+        "peakPct": 100,
+        "overloadMinutes": 0,
+        "hiddenByFlatAverage": false
+      },
+      "frontLoaded": {
+        "averagePct": 99.99999999999999,
+        "peakPct": 160,
+        "overloadMinutes": 48,
+        "hiddenByFlatAverage": true
+      },
+      "backLoaded": {
+        "averagePct": 100,
+        "peakPct": 160,
+        "overloadMinutes": 48,
+        "hiddenByFlatAverage": true
+      },
+      "bell": {
+        "averagePct": 100,
+        "peakPct": 150,
+        "overloadMinutes": 60,
+        "hiddenByFlatAverage": true
+      }
+    },
+    "exp5_heterogeneousPareto": [
+      {
+        "policy": "priority-desc",
+        "ok": true,
+        "makespan": 9,
+        "movedTasks": 1,
+        "excess": 0
+      },
+      {
+        "policy": "short-first",
+        "ok": true,
+        "makespan": 9,
+        "movedTasks": 1,
+        "excess": 0
+      },
+      {
+        "policy": "long-first",
+        "ok": true,
+        "makespan": 10,
+        "movedTasks": 2,
+        "excess": 0
+      },
+      {
+        "policy": "id-order",
+        "ok": true,
+        "makespan": 10,
+        "movedTasks": 2,
+        "excess": 0
+      }
+    ],
+    "exp6_scaleSerialSgsPrototype": [
+      {
+        "tasks": 1000,
+        "resCount": 4,
+        "dense": false,
+        "ms": 0.71,
+        "conflictsResolved": 3960,
+        "totalIntervalsChecked": 4960,
+        "avgProfileSegs": 251,
+        "makespanMin": 15000
+      },
+      {
+        "tasks": 1000,
+        "resCount": 4,
+        "dense": true,
+        "ms": 0.55,
+        "conflictsResolved": 3176,
+        "totalIntervalsChecked": 4176,
+        "avgProfileSegs": 251,
+        "makespanMin": 15000
+      },
+      {
+        "tasks": 5000,
+        "resCount": 4,
+        "dense": false,
+        "ms": 0.94,
+        "conflictsResolved": 19960,
+        "totalIntervalsChecked": 24960,
+        "avgProfileSegs": 1251,
+        "makespanMin": 75000
+      },
+      {
+        "tasks": 5000,
+        "resCount": 4,
+        "dense": true,
+        "ms": 1.09,
+        "conflictsResolved": 15976,
+        "totalIntervalsChecked": 20976,
+        "avgProfileSegs": 1251,
+        "makespanMin": 75000
+      },
+      {
+        "tasks": 5000,
+        "resCount": 10,
+        "dense": true,
+        "ms": 0.71,
+        "conflictsResolved": 3994,
+        "totalIntervalsChecked": 8994,
+        "avgProfileSegs": 501,
+        "makespanMin": 30000
+      }
+    ],
+    "exp7_random200VsExactOracle": {
+      "trials": 200,
+      "parallelSuboptimalCount": 28,
+      "parallelMaxGap": 3,
+      "serialSuboptimalCount": 32,
+      "serialMaxGap": 3,
+      "doubleJustifySuboptimalCount": 11,
+      "doubleJustifyMaxGap": 2
+    }
+  }
+}

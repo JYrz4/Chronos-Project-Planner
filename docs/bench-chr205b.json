@@ -1,0 +1,160 @@
+{
+  "capturedAt": "2026-12-23T17:28:38.150Z",
+  "nodeVersion": "v24.16.0",
+  "rows": [
+    {
+      "label": "1000-fwd-nosplit-flat",
+      "tasks": 1000,
+      "resources": 10,
+      "engine": "working-minutes/v1",
+      "status": "partial-residual",
+      "excessBefore": 233400,
+      "excessAfter": 161760,
+      "newSplitsCount": 0,
+      "movedTasks": 301,
+      "invariantsIntact": true,
+      "verified": false,
+      "timings": {
+        "profileMs": 4.93,
+        "generationMs": 103.52,
+        "doubleJustifyMs": 453.03,
+        "verifyMs": 5.17,
+        "totalMs": 580.94
+      },
+      "wallMs": 581.74,
+      "rssMiB": 96
+    },
+    {
+      "label": "1000-fwd-split2-flat",
+      "tasks": 1000,
+      "resources": 10,
+      "engine": "working-minutes/v5",
+      "status": "partial-residual",
+      "excessBefore": 233400,
+      "excessAfter": 163920,
+      "newSplitsCount": 10,
+      "movedTasks": 297,
+      "invariantsIntact": true,
+      "verified": false,
+      "timings": {
+        "profileMs": 3.03,
+        "generationMs": 97.41,
+        "doubleJustifyMs": 456.52,
+        "verifyMs": 4.51,
+        "totalMs": 566.88
+      },
+      "wallMs": 566.89,
+      "rssMiB": 137.6
+    },
+    {
+      "label": "1000-fwd-split4-contour",
+      "tasks": 1000,
+      "resources": 10,
+      "engine": "working-minutes/v5",
+      "status": "partial-residual",
+      "excessBefore": 233400,
+      "excessAfter": 221340,
+      "newSplitsCount": 1,
+      "movedTasks": 51,
+      "invariantsIntact": true,
+      "verified": false,
+      "timings": {
+        "profileMs": 6.51,
+        "generationMs": 95.21,
+        "doubleJustifyMs": 459.44,
+        "verifyMs": 6.1,
+        "totalMs": 572.08
+      },
+      "wallMs": 572.09,
+      "rssMiB": 147.9
+    },
+    {
+      "label": "1000-fwd-split2-recurrence",
+      "tasks": 1000,
+      "resources": 10,
+      "engine": "working-minutes/v5",
+      "status": "partial-residual",
+      "excessBefore": 233340,
+      "excessAfter": 210840,
+      "newSplitsCount": 0,
+      "movedTasks": 94,
+      "invariantsIntact": true,
+      "verified": false,
+      "timings": {
+        "profileMs": 4.85,
+        "generationMs": 103.04,
+        "doubleJustifyMs": 479.96,
+        "verifyMs": 6.45,
+        "totalMs": 601.69
+      },
+      "wallMs": 601.7,
+      "rssMiB": 222.4
+    },
+    {
+      "label": "1000-bwd-split2-contour",
+      "tasks": 1000,
+      "resources": 10,
+      "engine": "working-minutes/v5",
+      "status": "infeasible-under-policy",
+      "excessBefore": 0,
+      "excessAfter": 0,
+      "newSplitsCount": 0,
+      "movedTasks": 0,
+      "invariantsIntact": true,
+      "verified": false,
+      "timings": {
+        "profileMs": 0.55,
+        "generationMs": 0,
+        "doubleJustifyMs": 0,
+        "verifyMs": 0,
+        "totalMs": 4.85
+      },
+      "wallMs": 4.86,
+      "rssMiB": 223.1
+    },
+    {
+      "label": "5000-fwd-nosplit-contour",
+      "tasks": 5000,
+      "resources": 20,
+      "engine": "working-minutes/v5",
+      "status": "partial-residual",
+      "excessBefore": 1186800,
+      "excessAfter": 1131480,
+      "newSplitsCount": 0,
+      "movedTasks": 234,
+      "invariantsIntact": true,
+      "verified": false,
+      "timings": {
+        "profileMs": 43.5,
+        "generationMs": 1700.68,
+        "doubleJustifyMs": 1533.81,
+        "verifyMs": 47.06,
+        "totalMs": 3353.16
+      },
+      "wallMs": 3353.18,
+      "rssMiB": 245.7
+    },
+    {
+      "label": "5000-fwd-split2-contour",
+      "tasks": 5000,
+      "resources": 20,
+      "engine": "working-minutes/v5",
+      "status": "partial-residual",
+      "excessBefore": 1186800,
+      "excessAfter": 1133160,
+      "newSplitsCount": 14,
+      "movedTasks": 234,
+      "invariantsIntact": true,
+      "verified": false,
+      "timings": {
+        "profileMs": 45.91,
+        "generationMs": 1793.03,
+        "doubleJustifyMs": 1612.3,
+        "verifyMs": 45.38,
+        "totalMs": 3520.68
+      },
+      "wallMs": 3520.69,
+      "rssMiB": 251.2
+    }
+  ]
+}

@@ -1,0 +1,698 @@
+{
+  "capturedAt": "2026-12-23T14:57:45.699Z",
+  "nodeVersion": "v24.16.0",
+  "nodeResults": [
+    {
+      "label": "1000-sparse-forward",
+      "n": 1000,
+      "edges": 999,
+      "payloadMiB": 0.42,
+      "validateProfessionalPlan": {
+        "n": 5,
+        "medianMs": 1.38,
+        "p95Ms": 1.49,
+        "maxMs": 1.54
+      },
+      "validateProjectPayload": {
+        "n": 5,
+        "medianMs": 2.36,
+        "p95Ms": 2.75,
+        "maxMs": 3.58
+      },
+      "updateTaskCommandTitle": {
+        "n": 5,
+        "medianMs": 1.56,
+        "p95Ms": 1.85,
+        "maxMs": 2.09
+      },
+      "createPlanPatchTitle": {
+        "n": 5,
+        "medianMs": 0.31,
+        "p95Ms": 0.54,
+        "maxMs": 0.63
+      },
+      "scheduleProfessional": {
+        "n": 5,
+        "medianMs": 16.71,
+        "p95Ms": 16.82,
+        "maxMs": 17.2
+      },
+      "analyzeMinuteLoad": {
+        "n": 5,
+        "medianMs": 4.34,
+        "p95Ms": 4.5,
+        "maxMs": 4.93
+      },
+      "economics": null,
+      "previewDrag60Frames": {
+        "n": 5,
+        "medianMs": 0.91,
+        "p95Ms": 1,
+        "maxMs": 1.05
+      }
+    },
+    {
+      "label": "1000-dense-forward",
+      "n": 1000,
+      "edges": 4985,
+      "payloadMiB": 0.79,
+      "validateProfessionalPlan": {
+        "n": 5,
+        "medianMs": 1.63,
+        "p95Ms": 1.66,
+        "maxMs": 2.78
+      },
+      "validateProjectPayload": {
+        "n": 5,
+        "medianMs": 4.23,
+        "p95Ms": 4.43,
+        "maxMs": 5.74
+      },
+      "updateTaskCommandTitle": {
+        "n": 5,
+        "medianMs": 2.2,
+        "p95Ms": 2.26,
+        "maxMs": 2.6
+      },
+      "createPlanPatchTitle": {
+        "n": 5,
+        "medianMs": 0.18,
+        "p95Ms": 0.19,
+        "maxMs": 1.04
+      },
+      "scheduleProfessional": {
+        "n": 5,
+        "medianMs": 14.27,
+        "p95Ms": 14.5,
+        "maxMs": 16.34
+      },
+      "analyzeMinuteLoad": {
+        "n": 5,
+        "medianMs": 3.53,
+        "p95Ms": 3.6,
+        "maxMs": 8.68
+      },
+      "economics": null,
+      "previewDrag60Frames": {
+        "n": 5,
+        "medianMs": 0.86,
+        "p95Ms": 1.04,
+        "maxMs": 1.04
+      }
+    },
+    {
+      "label": "1000-sparse-backward-mgmt",
+      "n": 1000,
+      "edges": 999,
+      "payloadMiB": 1.05,
+      "validateProfessionalPlan": {
+        "n": 5,
+        "medianMs": 1.24,
+        "p95Ms": 1.33,
+        "maxMs": 4.8
+      },
+      "validateProjectPayload": {
+        "n": 5,
+        "medianMs": 6.95,
+        "p95Ms": 7.37,
+        "maxMs": 7.39
+      },
+      "updateTaskCommandTitle": {
+        "n": 5,
+        "medianMs": 1.38,
+        "p95Ms": 1.4,
+        "maxMs": 1.41
+      },
+      "createPlanPatchTitle": {
+        "n": 5,
+        "medianMs": 0.27,
+        "p95Ms": 0.27,
+        "maxMs": 0.9
+      },
+      "scheduleProfessional": {
+        "n": 5,
+        "medianMs": 58.86,
+        "p95Ms": 62.96,
+        "maxMs": 63.01
+      },
+      "analyzeMinuteLoad": {
+        "n": 5,
+        "medianMs": 3.85,
+        "p95Ms": 3.94,
+        "maxMs": 4.15
+      },
+      "economics": {
+        "n": 5,
+        "medianMs": 7.86,
+        "p95Ms": 8.39,
+        "maxMs": 8.94
+      },
+      "previewDrag60Frames": {
+        "n": 5,
+        "medianMs": 0.76,
+        "p95Ms": 0.81,
+        "maxMs": 0.83
+      }
+    },
+    {
+      "label": "1000-dense-backward-mgmt",
+      "n": 1000,
+      "edges": 4985,
+      "payloadMiB": 1.8,
+      "validateProfessionalPlan": {
+        "n": 5,
+        "medianMs": 1.36,
+        "p95Ms": 1.37,
+        "maxMs": 1.42
+      },
+      "validateProjectPayload": {
+        "n": 5,
+        "medianMs": 9.42,
+        "p95Ms": 9.58,
+        "maxMs": 12.03
+      },
+      "updateTaskCommandTitle": {
+        "n": 5,
+        "medianMs": 1.7,
+        "p95Ms": 1.76,
+        "maxMs": 1.79
+      },
+      "createPlanPatchTitle": {
+        "n": 5,
+        "medianMs": 0.11,
+        "p95Ms": 0.11,
+        "maxMs": 0.12
+      },
+      "scheduleProfessional": {
+        "n": 5,
+        "medianMs": 60.32,
+        "p95Ms": 62.13,
+        "maxMs": 65.75
+      },
+      "analyzeMinuteLoad": {
+        "n": 5,
+        "medianMs": 2.87,
+        "p95Ms": 2.91,
+        "maxMs": 2.91
+      },
+      "economics": {
+        "n": 5,
+        "medianMs": 7.89,
+        "p95Ms": 8.65,
+        "maxMs": 9.42
+      },
+      "previewDrag60Frames": {
+        "n": 5,
+        "medianMs": 0.76,
+        "p95Ms": 0.77,
+        "maxMs": 0.84
+      }
+    },
+    {
+      "label": "5000-sparse-forward",
+      "n": 5000,
+      "edges": 4999,
+      "payloadMiB": 2.09,
+      "validateProfessionalPlan": {
+        "n": 5,
+        "medianMs": 2.79,
+        "p95Ms": 3.02,
+        "maxMs": 5.72
+      },
+      "validateProjectPayload": {
+        "n": 5,
+        "medianMs": 10.46,
+        "p95Ms": 10.5,
+        "maxMs": 13.07
+      },
+      "updateTaskCommandTitle": {
+        "n": 5,
+        "medianMs": 3.55,
+        "p95Ms": 3.59,
+        "maxMs": 3.7
+      },
+      "createPlanPatchTitle": {
+        "n": 5,
+        "medianMs": 0.82,
+        "p95Ms": 0.83,
+        "maxMs": 2.16
+      },
+      "scheduleProfessional": {
+        "n": 5,
+        "medianMs": 59.99,
+        "p95Ms": 61.72,
+        "maxMs": 63.46
+      },
+      "analyzeMinuteLoad": {
+        "n": 5,
+        "medianMs": 16.3,
+        "p95Ms": 16.58,
+        "maxMs": 17.68
+      },
+      "economics": null,
+      "previewDrag60Frames": {
+        "n": 5,
+        "medianMs": 2.42,
+        "p95Ms": 2.46,
+        "maxMs": 2.56
+      }
+    },
+    {
+      "label": "5000-dense-forward",
+      "n": 5000,
+      "edges": 24985,
+      "payloadMiB": 4.02,
+      "validateProfessionalPlan": {
+        "n": 5,
+        "medianMs": 6.75,
+        "p95Ms": 6.93,
+        "maxMs": 9.96
+      },
+      "validateProjectPayload": {
+        "n": 5,
+        "medianMs": 22.07,
+        "p95Ms": 22.75,
+        "maxMs": 23.61
+      },
+      "updateTaskCommandTitle": {
+        "n": 5,
+        "medianMs": 8.61,
+        "p95Ms": 8.65,
+        "maxMs": 8.72
+      },
+      "createPlanPatchTitle": {
+        "n": 5,
+        "medianMs": 0.96,
+        "p95Ms": 1.02,
+        "maxMs": 1.04
+      },
+      "scheduleProfessional": {
+        "n": 5,
+        "medianMs": 61.24,
+        "p95Ms": 62.19,
+        "maxMs": 70.72
+      },
+      "analyzeMinuteLoad": {
+        "n": 5,
+        "medianMs": 16.23,
+        "p95Ms": 16.52,
+        "maxMs": 17.25
+      },
+      "economics": null,
+      "previewDrag60Frames": {
+        "n": 5,
+        "medianMs": 2.15,
+        "p95Ms": 2.23,
+        "maxMs": 2.75
+      }
+    },
+    {
+      "label": "5000-sparse-backward-mgmt",
+      "n": 5000,
+      "edges": 4999,
+      "payloadMiB": 5.27,
+      "validateProfessionalPlan": {
+        "n": 5,
+        "medianMs": 2.91,
+        "p95Ms": 3.05,
+        "maxMs": 6.66
+      },
+      "validateProjectPayload": {
+        "n": 5,
+        "medianMs": 27.24,
+        "p95Ms": 27.47,
+        "maxMs": 29.49
+      },
+      "updateTaskCommandTitle": {
+        "n": 5,
+        "medianMs": 3.7,
+        "p95Ms": 3.74,
+        "maxMs": 3.81
+      },
+      "createPlanPatchTitle": {
+        "n": 5,
+        "medianMs": 0.84,
+        "p95Ms": 0.84,
+        "maxMs": 2.38
+      },
+      "scheduleProfessional": {
+        "n": 5,
+        "medianMs": 87.23,
+        "p95Ms": 87.76,
+        "maxMs": 91.33
+      },
+      "analyzeMinuteLoad": {
+        "n": 5,
+        "medianMs": 17.51,
+        "p95Ms": 18.92,
+        "maxMs": 21.91
+      },
+      "economics": {
+        "n": 5,
+        "medianMs": 37.65,
+        "p95Ms": 37.97,
+        "maxMs": 39.48
+      },
+      "previewDrag60Frames": {
+        "n": 5,
+        "medianMs": 2.58,
+        "p95Ms": 2.9,
+        "maxMs": 3.07
+      }
+    },
+    {
+      "label": "5000-dense-backward-mgmt",
+      "n": 5000,
+      "edges": 24985,
+      "payloadMiB": 9.14,
+      "validateProfessionalPlan": {
+        "n": 5,
+        "medianMs": 6.81,
+        "p95Ms": 6.82,
+        "maxMs": 10.5
+      },
+      "validateProjectPayload": {
+        "n": 5,
+        "medianMs": 46.05,
+        "p95Ms": 47.44,
+        "maxMs": 58.2
+      },
+      "updateTaskCommandTitle": {
+        "n": 5,
+        "medianMs": 7.47,
+        "p95Ms": 7.57,
+        "maxMs": 9.12
+      },
+      "createPlanPatchTitle": {
+        "n": 5,
+        "medianMs": 0.86,
+        "p95Ms": 0.87,
+        "maxMs": 0.87
+      },
+      "scheduleProfessional": {
+        "n": 5,
+        "medianMs": 97.93,
+        "p95Ms": 99.31,
+        "maxMs": 101.08
+      },
+      "analyzeMinuteLoad": {
+        "n": 5,
+        "medianMs": 14.23,
+        "p95Ms": 14.28,
+        "maxMs": 16.57
+      },
+      "economics": {
+        "n": 5,
+        "medianMs": 37.18,
+        "p95Ms": 39.85,
+        "maxMs": 40.36
+      },
+      "previewDrag60Frames": {
+        "n": 5,
+        "medianMs": 2.35,
+        "p95Ms": 2.64,
+        "maxMs": 2.77
+      }
+    }
+  ],
+  "browserResults": [
+    {
+      "label": "1000-dense-backward-mgmt",
+      "cpuRate": 1,
+      "openMs": 288.6,
+      "saveState": "saved",
+      "hasFallback": 0,
+      "handler": {
+        "n": 3,
+        "medianMs": 41.5,
+        "p95Ms": 41.5,
+        "maxMs": 43.6
+      },
+      "twoFrames": {
+        "n": 3,
+        "medianMs": 70.5,
+        "p95Ms": 70.5,
+        "maxMs": 77.6
+      },
+      "persistence": {
+        "n": 3,
+        "medianMs": 180.6,
+        "p95Ms": 180.6,
+        "maxMs": 315.3
+      },
+      "editLongTasksMax": 0,
+      "syntheticDrag20": {
+        "dispatchMs": 0.1,
+        "twoRafMs": 35.1,
+        "longTasks": [],
+        "ghostLeft": 0
+      },
+      "playwrightDrag20Ms": 340.57,
+      "playwrightDragAvgMs": 17.03
+    },
+    {
+      "label": "1000-dense-backward-mgmt",
+      "cpuRate": 4,
+      "openMs": 1583.76,
+      "saveState": "saved",
+      "hasFallback": 0,
+      "handler": {
+        "n": 3,
+        "medianMs": 195.9,
+        "p95Ms": 195.9,
+        "maxMs": 217.6
+      },
+      "twoFrames": {
+        "n": 3,
+        "medianMs": 327.7,
+        "p95Ms": 327.7,
+        "maxMs": 352.5
+      },
+      "persistence": {
+        "n": 3,
+        "medianMs": 454.4,
+        "p95Ms": 454.4,
+        "maxMs": 652.2
+      },
+      "editLongTasksMax": 218,
+      "syntheticDrag20": {
+        "dispatchMs": 0.7,
+        "twoRafMs": 281.4,
+        "longTasks": [
+          131,
+          115
+        ],
+        "ghostLeft": 0
+      },
+      "playwrightDrag20Ms": 550.91,
+      "playwrightDragAvgMs": 27.55
+    },
+    {
+      "label": "5000-sparse-forward",
+      "cpuRate": 1,
+      "openMs": 379.39,
+      "saveState": "saved",
+      "hasFallback": 0,
+      "handler": {
+        "n": 3,
+        "medianMs": 51.1,
+        "p95Ms": 51.1,
+        "maxMs": 67.5
+      },
+      "twoFrames": {
+        "n": 3,
+        "medianMs": 89.5,
+        "p95Ms": 89.5,
+        "maxMs": 128.6
+      },
+      "persistence": {
+        "n": 3,
+        "medianMs": 206.5,
+        "p95Ms": 206.5,
+        "maxMs": 270.9
+      },
+      "editLongTasksMax": 67,
+      "syntheticDrag20": {
+        "dispatchMs": 0.1,
+        "twoRafMs": 136.3,
+        "longTasks": [],
+        "ghostLeft": 0
+      },
+      "playwrightDrag20Ms": 338.44,
+      "playwrightDragAvgMs": 16.92
+    },
+    {
+      "label": "5000-sparse-forward",
+      "cpuRate": 4,
+      "openMs": 1674.07,
+      "saveState": "saved",
+      "hasFallback": 0,
+      "handler": {
+        "n": 3,
+        "medianMs": 229.3,
+        "p95Ms": 229.3,
+        "maxMs": 251.7
+      },
+      "twoFrames": {
+        "n": 3,
+        "medianMs": 388.7,
+        "p95Ms": 388.7,
+        "maxMs": 421.1
+      },
+      "persistence": {
+        "n": 3,
+        "medianMs": 614.2,
+        "p95Ms": 614.2,
+        "maxMs": 1025.2
+      },
+      "editLongTasksMax": 252,
+      "syntheticDrag20": {
+        "dispatchMs": 0.8,
+        "twoRafMs": 876,
+        "longTasks": [],
+        "ghostLeft": 0
+      },
+      "playwrightDrag20Ms": 559.42,
+      "playwrightDragAvgMs": 27.97
+    },
+    {
+      "label": "5000-sparse-backward-mgmt",
+      "cpuRate": 1,
+      "openMs": 494.55,
+      "saveState": "saved",
+      "hasFallback": 0,
+      "handler": {
+        "n": 3,
+        "medianMs": 124.5,
+        "p95Ms": 124.5,
+        "maxMs": 124.6
+      },
+      "twoFrames": {
+        "n": 3,
+        "medianMs": 254.2,
+        "p95Ms": 254.2,
+        "maxMs": 262.9
+      },
+      "persistence": {
+        "n": 3,
+        "medianMs": 486.9,
+        "p95Ms": 486.9,
+        "maxMs": 587.7
+      },
+      "editLongTasksMax": 124,
+      "syntheticDrag20": {
+        "dispatchMs": 0.1,
+        "twoRafMs": 124.8,
+        "longTasks": [],
+        "ghostLeft": 0
+      },
+      "playwrightDrag20Ms": 333.54,
+      "playwrightDragAvgMs": 16.68
+    },
+    {
+      "label": "5000-sparse-backward-mgmt",
+      "cpuRate": 4,
+      "openMs": 2729.5,
+      "saveState": "saved",
+      "hasFallback": 0,
+      "handler": {
+        "n": 3,
+        "medianMs": 568.1,
+        "p95Ms": 568.1,
+        "maxMs": 568.8
+      },
+      "twoFrames": {
+        "n": 3,
+        "medianMs": 866.3,
+        "p95Ms": 866.3,
+        "maxMs": 871.4
+      },
+      "persistence": {
+        "n": 3,
+        "medianMs": 1227.1,
+        "p95Ms": 1227.1,
+        "maxMs": 1760.4
+      },
+      "editLongTasksMax": 569,
+      "syntheticDrag20": {
+        "dispatchMs": 0.8,
+        "twoRafMs": 959.8,
+        "longTasks": [],
+        "ghostLeft": 0
+      },
+      "playwrightDrag20Ms": 553.89,
+      "playwrightDragAvgMs": 27.69
+    },
+    {
+      "label": "5000-dense-backward",
+      "cpuRate": 1,
+      "openMs": 1211.65,
+      "saveState": "saved",
+      "hasFallback": 0,
+      "handler": {
+        "n": 3,
+        "medianMs": 92.7,
+        "p95Ms": 92.7,
+        "maxMs": 102.7
+      },
+      "twoFrames": {
+        "n": 3,
+        "medianMs": 156,
+        "p95Ms": 156,
+        "maxMs": 164.2
+      },
+      "persistence": {
+        "n": 3,
+        "medianMs": 344.2,
+        "p95Ms": 344.2,
+        "maxMs": 403.3
+      },
+      "editLongTasksMax": 103,
+      "syntheticDrag20": {
+        "dispatchMs": 0.2,
+        "twoRafMs": 128.9,
+        "longTasks": [
+          61,
+          65
+        ],
+        "ghostLeft": 0
+      },
+      "playwrightDrag20Ms": 339.3,
+      "playwrightDragAvgMs": 16.96
+    },
+    {
+      "label": "5000-dense-backward",
+      "cpuRate": 4,
+      "openMs": 2589.89,
+      "saveState": "saved",
+      "hasFallback": 0,
+      "handler": {
+        "n": 3,
+        "medianMs": 414.3,
+        "p95Ms": 414.3,
+        "maxMs": 437.7
+      },
+      "twoFrames": {
+        "n": 3,
+        "medianMs": 665.1,
+        "p95Ms": 665.1,
+        "maxMs": 699.5
+      },
+      "persistence": {
+        "n": 3,
+        "medianMs": 888.3,
+        "p95Ms": 888.3,
+        "maxMs": 1414.7
+      },
+      "editLongTasksMax": 438,
+      "syntheticDrag20": {
+        "dispatchMs": 0.7,
+        "twoRafMs": 1041.8,
+        "longTasks": [],
+        "ghostLeft": 0
+      },
+      "playwrightDrag20Ms": 511.09,
+      "playwrightDragAvgMs": 25.55
+    }
+  ]
+}

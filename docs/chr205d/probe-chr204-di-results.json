@@ -1,0 +1,141 @@
+{
+  "repo": "<chronos-worktree>",
+  "capturedAt": "2026-12-23T15:45:31.634Z",
+  "nodeVersion": "v24.16.0",
+  "totalChecks": 6,
+  "defectsFound": 0,
+  "defects": [],
+  "checks": [
+    {
+      "id": "CHR-204-DI-01-deepFreeze-shallow-prefrozen",
+      "severity": "HIGH",
+      "status": "PASS",
+      "detail": {
+        "mutatedNestedGap": false,
+        "mutatedTaskField": false,
+        "gapAfterAttempt": 60,
+        "durationAfterAttempt": 180,
+        "acceptedCorrupted": false,
+        "rootCause": "engine/validation.ts deepFreeze() returns early on Object.isFrozen(current), skipping mutable children of shallowly frozen objects."
+      }
+    },
+    {
+      "id": "CHR-204-DI-02-temporal-edit-ignores-cuts",
+      "severity": "HIGH",
+      "status": "PASS",
+      "detail": {
+        "previewMove": {
+          "start": 29460060,
+          "end": 29460420,
+          "durationMinutes": 180,
+          "workMinutes": null
+        },
+        "exactMove": {
+          "start": 29460060,
+          "end": 29460420,
+          "durationMinutes": 180,
+          "workMinutes": null
+        },
+        "previewMoveDivergesFromExact": false,
+        "previewShrinkOk": false,
+        "exactShrinkOk": false,
+        "exactShrinkError": "El ajuste cae fuera del horario laborable; la duración sigue siendo 3 h y el fin permanece en 2026-01-05 14:00."
+      }
+    },
+    {
+      "id": "CHR-204-DI-03-previewRemaining-split-task",
+      "severity": "HIGH",
+      "status": "PASS",
+      "detail": {
+        "forecast": {
+          "asOf": 29460180,
+          "approvedAt": "2026-01-05T11:00:00.000Z",
+          "finish": 29460240,
+          "entries": [
+            {
+              "taskId": "t1",
+              "start": 29460180,
+              "end": 29460240
+            }
+          ]
+        },
+        "issues": [
+          "En curso dividida · las pausas originales sobre duración total no se extrapolan al tramo pendiente; revise o añada pausas sobre el trabajo restante."
+        ],
+        "note": "ok"
+      }
+    },
+    {
+      "id": "CHR-204-DI-04-leveling-backward-not-implemented",
+      "severity": "MEDIUM",
+      "status": "LIMITATION",
+      "detail": {
+        "beforeExcess": 120,
+        "afterExcess": 120,
+        "limited": true,
+        "changes": 0
+      }
+    },
+    {
+      "id": "CHR-204-DI-05-load-cap-wide-horizon",
+      "severity": "MEDIUM",
+      "status": "LIMITATION",
+      "detail": {
+        "resourcesAnalyzed": 99,
+        "totalResources": 120,
+        "complete": false
+      }
+    },
+    {
+      "id": "CHR-204-DI-06-combined-scenario-independent-check",
+      "severity": "INFO",
+      "status": "PASS",
+      "detail": {
+        "occ0Segments": [
+          {
+            "start": 29460060,
+            "end": 29460120
+          },
+          {
+            "start": 29460180,
+            "end": 29460240
+          },
+          {
+            "start": 29460360,
+            "end": 29460420
+          }
+        ],
+        "occ0CostCents": 9500,
+        "pvDuringPause1": 3000,
+        "pvDuringPause2": 6000,
+        "enginePromotionCycle": "v2 -> v3 -> v4 -> v3",
+        "hugeGapValid": true,
+        "taskTransitionBlockedDelete": "La ocurrencia conserva enlaces o una línea base. Revisa sus referencias."
+      }
+    }
+  ],
+  "profile5k": {
+    "payloadBytes": 5193310,
+    "updateTaskCommandMs": 2.95,
+    "createPlanPatchMs": 1.09,
+    "taskTransitionMs": 0.04,
+    "deepFreezeColdMs": [
+      16.59,
+      19.21,
+      10.11
+    ],
+    "deepFreezeRevisitMs": [
+      0.02,
+      0,
+      0
+    ],
+    "validateProjectFullMs": 23.99,
+    "validateProjectWithTrustedPlanMs": 38.24,
+    "structuredCloneProjectMs": 30.96,
+    "jsonStringifyProjectMs": 9.02,
+    "scheduleProfessionalMs": 30.54,
+    "classifyPlanDeltaMs": 0.08,
+    "analyzeMinuteLoadMs": 10.02,
+    "note": "CPU 1x en Node v24; bajo ralentización CPU 4x de Chromium multiplicar aprox. ×3.5–4.5 más GC/Angular."
+  }
+}

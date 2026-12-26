@@ -1,0 +1,97 @@
+{
+  "passed": [
+    "creación, jornada, dependencias, recursos, línea base y nivelación confirmada una vez",
+    "edición por identificador con filtro, reinicio SQLite, restauración completa y JSON en perfil separado, teclado y ancho móvil",
+    "importación documental en minutos y conversión voluntaria conservando el plan histórico",
+    "escala de 20 a 5.000 tareas, desplazamiento virtual y una revisión por edición"
+  ],
+  "exceptions": [],
+  "metrics": {
+    "sizes": [
+      {
+        "count": 20,
+        "engineMs": 0.8,
+        "loadMs": 0.81,
+        "levelingMs": 1.91,
+        "encodeJsonMs": 0.07,
+        "sqliteInsertMs": 1.01,
+        "renderMs": 420.79,
+        "mounted": 20,
+        "edit": {
+          "handlerMs": 8.5,
+          "twoFramesMs": 32.7,
+          "persistenceMs": 57.7
+        }
+      },
+      {
+        "count": 100,
+        "engineMs": 0.94,
+        "loadMs": 0.34,
+        "levelingMs": 3.26,
+        "encodeJsonMs": 0.55,
+        "sqliteInsertMs": 1.45,
+        "renderMs": 603.65,
+        "mounted": 30,
+        "edit": {
+          "handlerMs": 12.1,
+          "twoFramesMs": 48.1,
+          "persistenceMs": 86.9
+        }
+      },
+      {
+        "count": 350,
+        "engineMs": 3.2,
+        "loadMs": 0.89,
+        "levelingMs": 10.55,
+        "encodeJsonMs": 1.01,
+        "sqliteInsertMs": 2.07,
+        "renderMs": 647.36,
+        "mounted": 30,
+        "edit": {
+          "handlerMs": 20.7,
+          "twoFramesMs": 75.5,
+          "persistenceMs": 222.9
+        }
+      },
+      {
+        "count": 1000,
+        "engineMs": 6.63,
+        "loadMs": 2.1,
+        "levelingMs": 23.03,
+        "encodeJsonMs": 1.55,
+        "sqliteInsertMs": 3.42,
+        "renderMs": 669.33,
+        "mounted": 30,
+        "edit": {
+          "handlerMs": 27.8,
+          "twoFramesMs": 107.6,
+          "persistenceMs": 224.6
+        }
+      },
+      {
+        "count": 5000,
+        "engineMs": 29.84,
+        "loadMs": 6.8,
+        "levelingMs": 111.01,
+        "encodeJsonMs": 7.53,
+        "sqliteInsertMs": 10.93,
+        "renderMs": 896.99,
+        "mounted": 30,
+        "edit": {
+          "handlerMs": 98.3,
+          "twoFramesMs": 352.5,
+          "persistenceMs": 776.3
+        }
+      }
+    ],
+    "serverReadyMs": 106,
+    "readyFromServerStartMs": 590,
+    "levelPreviewMs": 47.59,
+    "jsonExportMs": 133.62,
+    "documentReviewMs": 187.46,
+    "idleCpuMsOver2s": 1976,
+    "nodeRssMiB": 265,
+    "browserWorkingSetMiB": 651
+  },
+  "browser": "158.0.8127.89"
+}

@@ -1,0 +1,59 @@
+<section class="pe-shell" aria-label="Economía de cartera">
+  <header class="pe-top">
+    <div><h2>Economía de cartera</h2><p>Consolidación bajo el ámbito seleccionado. Monedas separadas; escenarios simulados no forman parte del total real. Datos almacenados, no cambios de presupuesto.</p></div>
+    <button class="btn btn-sm" type="button" (click)="reload()" [disabled]="loading()">Actualizar datos</button>
+  </header>
+  <div class="pe-controls">
+    <label>Fecha de corte (fin del día UTC)<input class="input" type="date" [value]="asOfDate()" (input)="setDate($event)"></label>
+    <label>Serie temporal<select class="input" [value]="bucket()" (change)="setBucket($event)"><option value="month">Mes natural</option><option value="week">Semana ISO</option></select></label>
+    <label>Consolidado opcional (ISO)<input class="input" maxlength="3" placeholder="Sin conversión" [value]="target()" (input)="setTarget($event)"></label>
+    <button type="button" class="btn btn-sm" (click)="calculate()" [disabled]="loading()">Calcular informe</button>
+  </div>
+  @if (loading()) {<p role="status">Cargando proyectos y estructura…</p>}
+  @if (error()) {<p class="pe-warning" role="alert">{{error()}}</p>}
+  @if (stale()) {<p role="status" class="pe-warning">Parámetros modificados: recalcula antes de exportar.</p>}
+  <details class="pe-box">
+    <summary>Tipos de cambio explícitos (opcionales)</summary>
+    <p>Razones exactas: 1 unidad mayor de «de» = numerador / denominador unidades mayores de «a». Solo se toman tasas directas vigentes al corte; no se consultan mercados. Son declaraciones locales de este informe, no se guardan en la base.</p>
+    <form class="pe-controls" (submit)="$event.preventDefault(); addRate()">
+      <label>De<input class="input" maxlength="3" [value]="from()" (input)="from.set(value($event))" placeholder="USD"></label>
+      <label>A<input class="input" maxlength="3" [value]="to()" (input)="to.set(value($event))" placeholder="EUR"></label>
+      <label>Numerador<input class="input" inputmode="numeric" [value]="numerator()" (input)="numerator.set(value($event))"></label>
+      <label>Denominador<input class="input" inputmode="numeric" [value]="denominator()" (input)="denominator.set(value($event))"></label>
+      <label>Vigente desde<input class="input" type="date" [value]="effectiveAt()" (input)="effectiveAt.set(value($event))"></label>
+      <label>Fuente / documento<input class="input" [value]="source()" (input)="source.set(value($event))" maxlength="240"></label>
+      <label>Autorizado por (declarado)<input class="input" [value]="authorizedBy()" (input)="authorizedBy.set(value($event))" maxlength="120"></label>
+      <button class="btn btn-sm" type="submit">Añadir tasa declarada</button>
+    </form>
+    @for (f of rates(); track f.id) {<div class="pe-rate"><span>{{f.fromCurrency}} → {{f.toCurrency}} · {{f.rateNumerator}}/{{f.rateDenominator}} · {{f.effectiveAt}} · {{f.source}} · {{f.authorizedBy}}</span><button class="btn btn-sm" type="button" (click)="removeRate(f.id)" [attr.aria-label]="'Eliminar tipo de cambio ' + f.fromCurrency + ' ' + f.toCurrency">Eliminar</button></div>}
+  </details>
+  @if (report(); as r) {
+    <div class="pe-top"><div><h3>Resumen por moneda</h3><p>Corte {{r.asOfIso}} · instantánea leída {{loadedAt()}}. Totales de importes conocidos; EVM agrega componentes únicamente de proyectos completos, nunca promedios.</p></div><div class="pe-actions"><button type="button" class="btn btn-sm" [disabled]="stale()" (click)="download('csv')">CSV</button><button type="button" class="btn btn-sm" [disabled]="stale()" (click)="download('xlsx')">Excel</button></div></div>
+    @for (w of r.warnings; track $index) {<p class="pe-warning">{{w}}</p>}
+    <div class="pe-scroll" tabindex="0" role="region" aria-label="Totales por moneda"><table><caption class="sr-only">Totales por moneda</caption><thead><tr><th>Moneda</th><th>Proyectos / EVM completos</th><th>Presupuesto</th><th>Planificado</th><th>Real</th><th>Compromisos pendientes</th><th>EV</th><th>CPI</th><th>SPI</th><th>Estimación cierre (EAC)</th></tr></thead><tbody>
+      @for(c of r.byCurrency;track c.currency){<tr><th>{{c.currency}}</th><td>{{c.projectCount}} / {{c.evmCoveredProjects}}</td><td>{{money(c.budgetMinor,c.currency)}}</td><td>{{money(c.plannedCostMinor,c.currency)}}</td><td>{{money(c.actualMinor,c.currency)}}</td><td>{{money(c.commitmentsOutstandingMinor,c.currency)}}</td><td>{{money(c.evMinor,c.currency)}}</td><td>{{ratio(c.cpi)}}</td><td>{{ratio(c.spi)}}</td><td>{{money(c.eacMinor,c.currency)}}</td></tr>}
+      @empty {<tr><td colspan="10">Ningún importe real con moneda disponible para este ámbito.</td></tr>}
+    </tbody></table></div>
+    @if (r.converted; as c) {
+      <div class="pe-box"><h3>Consolidación declarada a {{c.targetCurrency}} — {{c.complete?'Completa en monedas':'Parcial'}}</h3>
+      <p>Real: {{money(c.summary.actualMinor,c.targetCurrency)}} · Presupuesto: {{money(c.summary.budgetMinor,c.targetCurrency)}} · EVM completos: {{c.summary.evmCoveredProjects}}/{{c.summary.projectCount}}.</p>
+      @if (c.unconvertedCurrencies.length) {<p class="pe-warning">Divisas no convertidas: {{c.unconvertedCurrencies.join(', ')}}.</p>}
+      <p>Tipos utilizados: {{c.appliedRates.length}}. El total no sustituye los importes originales y puede contener datos parciales.</p></div>
+    }
+    <div class="pe-grid">
+      <div class="pe-box"><h3>Carteras</h3>@for(s of r.byPortfolio;track s.scopeId){<h4>{{s.scopeName}} · {{s.projectIds.length}} proyectos</h4>@for(c of s.byCurrency;track c.currency){<p>{{c.currency}} · {{money(c.actualMinor,c.currency)}} real · {{money(c.budgetMinor,c.currency)}} presupuesto</p>}}@empty{<p>Sin carteras.</p>}</div>
+      <div class="pe-box"><h3>Programas y subprogramas</h3><p>Incluyen descendientes. No sumar estas filas entre sí: habría doble conteo.</p>@for(s of r.byProgram;track s.scopeId){<h4>{{s.scopeName}} · {{s.projectIds.length}} proyectos</h4>@for(c of s.byCurrency;track c.currency){<p>{{c.currency}} · {{money(c.actualMinor,c.currency)}} real · {{money(c.budgetMinor,c.currency)}} presupuesto</p>}}@empty{<p>Sin programas con datos.</p>}</div>
+      <div class="pe-box"><h3>Seguimiento</h3><p>Riesgos abiertos: {{r.riskTotals.openRisks}} (altos {{r.riskTotals.highRisks}}) · Incidencias abiertas: {{r.riskTotals.openIssues}}</p><p>Cambios pendientes {{r.riskTotals.pendingChanges}}, aprobados {{r.riskTotals.approvedChanges}}, rechazados {{r.riskTotals.rejectedChanges}}.</p><p>Escenarios de simulación excluidos: {{r.simulatedProjects.length}}</p></div>
+    </div>
+    <h3>Flujo temporal</h3><p>Plan de línea base por periodo UTC, costes registrados hasta el corte y compromisos emitidos (incluidos futuros; no confundir con saldo pendiente).</p>
+    <div class="pe-scroll" tabindex="0" role="region" aria-label="Flujo temporal"><table><caption class="sr-only">Flujo temporal</caption><thead><tr><th>Periodo</th><th>Moneda</th><th>Planificado</th><th>Coste real</th><th>Compromisos emitidos</th></tr></thead><tbody>
+      @for(p of r.cashflow;track p.period+':'+p.currency){<tr><th>{{p.period}}</th><td>{{p.currency}}</td><td>{{money(p.plannedMinor,p.currency)}}</td><td>{{money(p.actualMinor,p.currency)}}</td><td>{{money(p.commitmentMinor,p.currency)}}</td></tr>}
+      @empty{<tr><td colspan="5">Sin movimientos.</td></tr>}
+    </tbody></table></div>
+    <h3>Detalle por proyecto</h3><div class="pe-scroll" tabindex="0" role="region" aria-label="Detalle económico por proyecto"><table><caption class="sr-only">Datos económicos por proyecto</caption><thead><tr><th>Proyecto</th><th>Moneda</th><th>Línea base</th><th>Presupuesto</th><th>Real</th><th>EV</th><th>CPI</th><th>SPI</th><th>Riesgos</th></tr></thead><tbody>
+      @for(p of r.projects;track p.projectId){<tr><th>{{p.projectName}}</th><td>{{p.currency || '—'}}</td><td>{{p.baselineName || 'Sin línea base'}}</td><td>{{money(p.budgetMinor,p.currency)}}</td><td>{{money(p.actualMinor,p.currency)}}</td><td>{{money(p.evMinor,p.currency)}}</td><td>{{ratio(p.cpi)}}</td><td>{{ratio(p.spi)}}</td><td>{{p.openRisks}}</td></tr>}
+      @empty{<tr><td colspan="9">Sin proyectos reales en el ámbito.</td></tr>}
+    </tbody></table></div>
+  }
+</section>
+

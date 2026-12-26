@@ -1,0 +1,39 @@
+{
+  "capturedAt": "2026-12-25T17:15:44.950Z",
+  "nodeVersion": "v24.16.0",
+  "rows": [
+    {
+      "projects": 2,
+      "tasks": 16,
+      "analyticsMs": 163.12,
+      "excessBeforeUnitMinutes": 0,
+      "levelingMs": 808.22,
+      "levelingStatus": "verified-feasible",
+      "excessAfterUnitMinutes": 0,
+      "decisions": 0,
+      "rssMiB": 220.3
+    },
+    {
+      "projects": 5,
+      "tasks": 40,
+      "analyticsMs": 174.69,
+      "excessBeforeUnitMinutes": 1440,
+      "levelingMs": 2415.25,
+      "levelingStatus": "verified-feasible",
+      "excessAfterUnitMinutes": 0,
+      "decisions": 24,
+      "rssMiB": 313
+    },
+    {
+      "projects": 20,
+      "tasks": 160,
+      "analyticsMs": 161.08,
+      "excessBeforeUnitMinutes": 8640,
+      "levelingMs": 6911.44,
+      "levelingStatus": "verified-feasible",
+      "excessAfterUnitMinutes": 0,
+      "decisions": 144,
+      "rssMiB": 409.8
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "testedAt": "2026-12-01T22:32:38.380Z",
+  "version": "1.1.0",
+  "environment": {
+    "os": "win32",
+    "node": "v24.16.0",
+    "browser": "Google Chrome Headless (--disable-gpu)"
+  },
+  "cpmEngineBenchmarks": {
+    "tasks_18_avgMs": 0.29,
+    "tasks_120_avgMs": 3.38,
+    "tasks_350_avgMs": 23.98
+  },
+  "uiGanttBenchmarksNoGpu": {
+    "small_11_to_18": {
+      "renderAndSwitchMs": 716,
+      "renderedDomRows": 14,
+      "usedJSHeapMB": 21.02
+    },
+    "medium_120": {
+      "renderAndSwitchMs": 731.1,
+      "renderedDomRows": 29,
+      "usedJSHeapMB": 41.43
+    },
+    "large_350_virtualized": {
+      "renderAndSwitchMs": 747.5,
+      "renderedDomRows": 29,
+      "usedJSHeapMB": 37.58
+    }
+  },
+  "e2eChecks": {
+    "emptyInitialDbVerified": true,
+    "serverRestartPersistenceVerified": true,
+    "safeDemoRemovalPreservedUserProject": true,
+    "ctrlSSaveIndicatorVerified": true,
+    "presentationModeWorks": true,
+    "reducedMotionSupported": true,
+    "consoleAndPageErrors": 0
+  }
+}

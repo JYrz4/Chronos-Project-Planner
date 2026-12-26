@@ -1,0 +1,39 @@
+{
+  "browser": "158.0.8127.89",
+  "sizes": [
+    {
+      "tasks": 20,
+      "tableEditMs": 32.1,
+      "ganttOpenMs": 72.66,
+      "ganttRows": 21
+    },
+    {
+      "tasks": 100,
+      "tableEditMs": 25.5,
+      "ganttOpenMs": 121.72,
+      "ganttRows": 29
+    },
+    {
+      "tasks": 350,
+      "tableEditMs": 33.2,
+      "ganttOpenMs": 270.74,
+      "ganttRows": 29
+    },
+    {
+      "tasks": 1000,
+      "tableEditMs": 21.4,
+      "ganttOpenMs": 159.12,
+      "ganttRows": 29
+    }
+  ],
+  "passed": [
+    "creación y guardado de proyecto vacío",
+    "TSV académico, predecesoras múltiples y ruta CPM",
+    "borrador previo al debounce, cierre abrupto y recuperación",
+    "conflicto entre pestañas, comparación y copia sin sobrescritura",
+    "fallo de servidor, borrador y reintento sin falso éxito",
+    "EDT durable e indicador visible en móvil",
+    "PDF y XLSX de navegador, importación por worker"
+  ],
+  "exceptions": []
+}

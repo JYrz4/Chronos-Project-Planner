@@ -1,0 +1,257 @@
+{
+  "schema": "chronos-project/v1",
+  "exportedAt": "2026-12-06T15:31:01.765Z",
+  "disclaimer": "Las estimaciones temporales y de coste orientativo no constituyen predicciones garantizadas.",
+  "project": {
+    "id": "proj-quick-aaf9c95f-b66b-4045-ad2a-e6ba03aeacd2",
+    "modelVersion": 4,
+    "professionalPlan": {
+      "engine": "working-minutes/v1",
+      "timeZone": "Europe/Madrid",
+      "start": 29893380,
+      "minutesPerDay": 480,
+      "minutesPerWeek": 2400,
+      "calendarId": "mspdi-cal-1",
+      "calendars": [
+        {
+          "id": "mspdi-cal-1",
+          "name": "Estándar 8h",
+          "week": [
+            [],
+            [
+              {
+                "start": 480,
+                "end": 720
+              },
+              {
+                "start": 780,
+                "end": 1020
+              }
+            ],
+            [
+              {
+                "start": 480,
+                "end": 720
+              },
+              {
+                "start": 780,
+                "end": 1020
+              }
+            ],
+            [
+              {
+                "start": 480,
+                "end": 720
+              },
+              {
+                "start": 780,
+                "end": 1020
+              }
+            ],
+            [
+              {
+                "start": 480,
+                "end": 720
+              },
+              {
+                "start": 780,
+                "end": 1020
+              }
+            ],
+            [
+              {
+                "start": 480,
+                "end": 720
+              },
+              {
+                "start": 780,
+                "end": 1020
+              }
+            ],
+            []
+          ],
+          "exceptions": []
+        }
+      ],
+      "tasks": [
+        {
+          "id": "mspdi-task-1",
+          "title": "Con restricción SNET y plazo límite",
+          "duration": 480,
+          "parentId": null,
+          "owner": "Ingeniero tarifa por tramos",
+          "calendarId": null,
+          "basis": "working",
+          "type": "fixed-duration",
+          "work": null,
+          "assignments": [
+            {
+              "resourceId": "mspdi-res-1",
+              "amount": 100
+            }
+          ],
+          "constraint": {
+            "kind": "SNET",
+            "at": 29896260
+          },
+          "deadline": 29899680,
+          "manual": null,
+          "priority": 50,
+          "code": "UID-1",
+          "source": "MSPDI UID 1 (ID 1)",
+          "notes": "En Chronos el JSON conserva también riesgos, incidencias, escenarios y entregables no representables en MSPDI."
+        }
+      ],
+      "dependencies": [],
+      "resources": [
+        {
+          "id": "mspdi-res-1",
+          "name": "Ingeniero tarifa por tramos",
+          "kind": "person",
+          "calendarId": "mspdi-cal-1",
+          "capacityPct": 100,
+          "rate": 50,
+          "unit": "",
+          "availability": [],
+          "source": "MSPDI Resource UID 1"
+        }
+      ]
+    },
+    "management": {
+      "version": 1,
+      "currency": "EUR",
+      "statusAt": 29895060,
+      "portfolio": {
+        "program": "Grado Ingeniería",
+        "group": "Grupo Piloto",
+        "priority": 80,
+        "deadline": 29897700
+      },
+      "budgets": [],
+      "rates": [
+        {
+          "resourceId": "mspdi-res-1",
+          "from": 29893380,
+          "amount": 5000,
+          "source": "MSPDI Resource UID 1"
+        },
+        {
+          "resourceId": "mspdi-res-1",
+          "from": 29895780,
+          "amount": 6500,
+          "source": "MSPDI Resource UID 1"
+        }
+      ],
+      "commitments": [],
+      "execution": [],
+      "baselines": [],
+      "activeBaselineId": null,
+      "details": [
+        {
+          "taskId": "mspdi-task-1",
+          "notes": "Caso 6 referencia JSON completa",
+          "checklist": [
+            {
+              "id": "chk-1",
+              "title": "Visado previo",
+              "done": true
+            }
+          ],
+          "deliverables": [
+            {
+              "id": "del-1",
+              "title": "Acta firmada",
+              "criteria": "Sin observaciones",
+              "accepted": false
+            }
+          ]
+        }
+      ],
+      "riskThresholds": {
+        "medium": 6,
+        "high": 15
+      },
+      "risks": [
+        {
+          "id": "rk-pl06",
+          "description": "Retraso de homologación",
+          "category": "Técnico",
+          "probability": 3,
+          "impact": 4,
+          "owner": "Laura",
+          "prevention": "Revisión anticipada",
+          "contingency": "Plan alternativo",
+          "reviewAt": null,
+          "state": "open",
+          "taskIds": [
+            "mspdi-task-1"
+          ]
+        }
+      ],
+      "issues": [
+        {
+          "id": "is-pl06",
+          "description": "Incidencia de acceso",
+          "at": 29895060,
+          "owner": "Carlos",
+          "severity": 2,
+          "delay": 60,
+          "cost": 5000,
+          "action": "Ajustar horario",
+          "state": "open",
+          "taskIds": [
+            "mspdi-task-1"
+          ]
+        }
+      ],
+      "changes": [],
+      "forecast": null,
+      "scenario": null
+    },
+    "name": "PL-06 Parcialmente representable",
+    "code": "PL-06-PARCIALMENTE",
+    "category": "professional",
+    "isDemo": false,
+    "objective": "",
+    "description": "Importado desde XML MSPDI (06-parcialmente-representable.xml)",
+    "status": "active",
+    "startDate": "2026-11-02",
+    "calendar": {
+      "dayMode": "working",
+      "workingDays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "holidays": [],
+      "hoursPerDay": 8
+    },
+    "phases": [
+      {
+        "id": "ph-1",
+        "name": "Planificación general",
+        "order": 1,
+        "colorTag": "#162436"
+      }
+    ],
+    "subjects": [],
+    "tasks": [],
+    "dependencies": [],
+    "resources": [],
+    "assignments": [],
+    "baselines": [],
+    "activeBaselineId": null,
+    "changeLog": [
+      {
+        "id": "cl-mspdi-import",
+        "timestamp": "2026-12-06T15:31:01.763Z",
+        "action": "Importación MSPDI XML",
+        "summary": "1 tareas, 0 dependencias y 1 calendario(s) importados desde 06-parcialmente-representable.xml."
+      }
+    ],
+    "createdAt": "2026-12-06T15:31:01.761Z",
+    "updatedAt": "2026-12-06T15:31:01.761Z"
+  }
+}

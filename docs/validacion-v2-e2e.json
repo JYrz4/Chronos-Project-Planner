@@ -1,0 +1,44 @@
+{
+  "passed": [
+    "inicio vacío, creación profesional y simulación, nivel de interfaz sin escritura",
+    "cancelación y límites de archivo sin cambios en SQLite",
+    "XLSX convencional, Word con tabla y texto, combinación, valores ausentes y contradictorios, Gantt desde SQLite",
+    "incorporación atómica a proyecto existente y conflicto de revisión entre pestañas",
+    "proyecto portátil a otro perfil SQLite y navegación móvil por teclado",
+    "edición de 1.000 y 5.000 tareas, última fila alcanzable, 46 filas montadas y CPU del renderizador a 4×"
+  ],
+  "exceptions": [],
+  "metrics": {
+    "scale": [
+      {
+        "count": 1000,
+        "openMs": 538,
+        "mounted": 46,
+        "edit": {
+          "handlerMs": 13.5,
+          "twoFramesMs": 111.7
+        },
+        "autoSaveMs": 1346
+      },
+      {
+        "count": 5000,
+        "openMs": 1967,
+        "mounted": 46,
+        "edit": {
+          "handlerMs": 31.9,
+          "twoFramesMs": 433.2
+        },
+        "autoSaveMs": 2841
+      }
+    ],
+    "serverReadyMs": 9,
+    "browserLaunchMs": 168,
+    "readyFromServerStartMs": 380,
+    "readTwoDocumentsMs": 75,
+    "commitAndOpenGanttMs": 63,
+    "idleCpuMsOver2s": 2399,
+    "nodeRssMiB": 303,
+    "browserWorkingSetMiB": 709
+  },
+  "browser": "158.0.8127.89"
+}

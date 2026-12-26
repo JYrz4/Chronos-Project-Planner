@@ -1,0 +1,29 @@
+.management { display: grid; grid-template-columns: minmax(0, 1fr); gap: .85rem; }
+.management > * { min-width: 0; }
+.management-header, .toolbar, .fields { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+.management-header { justify-content: space-between; align-items: center; }
+.management h2, .management h3 { margin: 0 0 .45rem; }
+.fields { margin-block: .45rem; }
+.fields label:not(.check) { display: grid; gap: .25rem; font-size: .85rem; }
+.fields .input { min-width: 6rem; }
+.fields .narrow { width: 7rem; }
+.check { display: inline-flex; gap: .35rem; padding: .3rem .6rem .3rem 0; align-items: center; }
+.management details { margin-block: .7rem; }
+.management summary { cursor: pointer; font-weight: 600; }
+.management-alert { background: var(--bg-elevated); border: 1px solid var(--warning); border-radius: .4rem; padding: .75rem; }
+.scrollable { overflow: auto; margin-block: .5rem; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .55rem; margin-block: .8rem; }
+.metrics > div { background: var(--bg-elevated); border-radius: .35rem; padding: .7rem; display: grid; gap: .3rem; }
+.metrics span { font-size: 1.15rem; }
+.selected { background: var(--bg-elevated); }
+.flag { color: var(--accent-burgundy); font-weight: 600; }
+.board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem; }
+.board section { display: grid; align-content: start; gap: .35rem; padding: .6rem; background: var(--bg-elevated); }
+.agenda h3 { margin-top: .9rem; padding-bottom: .3rem; border-bottom: 1px solid var(--border-subtle); }
+.agenda .toolbar { margin-block: .35rem; align-items: center; }
+.inline { display: inline-block; width: auto; }
+.risk-matrix { display: block; overflow: auto; }
+.risk-matrix td[data-risk='Medio'] { box-shadow: inset 0 0 0 2px var(--warning); }
+.risk-matrix td[data-risk='Alto'] { color: var(--accent-burgundy); font-weight: 700; }
+.series meter { display: block; width: 100%; }
+.pagination { margin-top: .5rem; }

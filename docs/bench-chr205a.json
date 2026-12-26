@@ -1,0 +1,198 @@
+{
+  "capturedAt": "2026-12-23T16:10:15.027Z",
+  "nodeVersion": "v24.16.0",
+  "rows": [
+    {
+      "label": "1000-sparse-forward-r4-c60",
+      "tasks": 1000,
+      "resources": 4,
+      "status": "feasible-heuristic",
+      "attempts": 3,
+      "excessBefore": 21582,
+      "excessAfter": 0,
+      "movedTasks": 772,
+      "verified": true,
+      "invariantsIntact": true,
+      "timings": {
+        "profileMs": 2.09,
+        "generationMs": 43.6,
+        "doubleJustifyMs": 47.28,
+        "verifyMs": 5.02,
+        "totalMs": 122.47
+      },
+      "workerEstimate": {
+        "cloneMs": 2.74,
+        "payloadKB": 373.3
+      },
+      "rssMiB": 101.9
+    },
+    {
+      "label": "1000-dense-forward-r8-c80",
+      "tasks": 1000,
+      "resources": 8,
+      "status": "feasible-heuristic",
+      "attempts": 3,
+      "excessBefore": 30153,
+      "excessAfter": 0,
+      "movedTasks": 996,
+      "verified": true,
+      "invariantsIntact": true,
+      "timings": {
+        "profileMs": 2.61,
+        "generationMs": 34.3,
+        "doubleJustifyMs": 46.3,
+        "verifyMs": 5.06,
+        "totalMs": 110.09
+      },
+      "workerEstimate": {
+        "cloneMs": 4.12,
+        "payloadKB": 561.6
+      },
+      "rssMiB": 137.3
+    },
+    {
+      "label": "1000-sparse-backward-r4-c60",
+      "tasks": 1000,
+      "resources": 4,
+      "status": "feasible-heuristic",
+      "attempts": 3,
+      "excessBefore": 20880,
+      "excessAfter": 0,
+      "movedTasks": 962,
+      "verified": true,
+      "invariantsIntact": true,
+      "timings": {
+        "profileMs": 1.46,
+        "generationMs": 36.85,
+        "doubleJustifyMs": 41.65,
+        "verifyMs": 3.93,
+        "totalMs": 85.55
+      },
+      "workerEstimate": {
+        "cloneMs": 2.97,
+        "payloadKB": 368.9
+      },
+      "rssMiB": 149.3
+    },
+    {
+      "label": "1000-dense-backward-r20-c100",
+      "tasks": 1000,
+      "resources": 20,
+      "status": "feasible-heuristic",
+      "attempts": 3,
+      "excessBefore": 44790,
+      "excessAfter": 0,
+      "movedTasks": 996,
+      "verified": true,
+      "invariantsIntact": true,
+      "timings": {
+        "profileMs": 2.58,
+        "generationMs": 44.13,
+        "doubleJustifyMs": 44.45,
+        "verifyMs": 4.56,
+        "totalMs": 115.27
+      },
+      "workerEstimate": {
+        "cloneMs": 3.77,
+        "payloadKB": 559.6
+      },
+      "rssMiB": 203.3
+    },
+    {
+      "label": "5000-sparse-forward-r10-c60",
+      "tasks": 5000,
+      "resources": 10,
+      "status": "feasible-heuristic",
+      "attempts": 4,
+      "excessBefore": 108582,
+      "excessAfter": 0,
+      "movedTasks": 4996,
+      "verified": true,
+      "invariantsIntact": true,
+      "timings": {
+        "profileMs": 9.6,
+        "generationMs": 141.72,
+        "doubleJustifyMs": 398.98,
+        "verifyMs": 19.67,
+        "totalMs": 663.54
+      },
+      "workerEstimate": {
+        "cloneMs": 14.49,
+        "payloadKB": 1887.3
+      },
+      "rssMiB": 272.6
+    },
+    {
+      "label": "5000-dense-forward-r20-c80",
+      "tasks": 5000,
+      "resources": 20,
+      "status": "feasible-heuristic",
+      "attempts": 3,
+      "excessBefore": 164880,
+      "excessAfter": 0,
+      "movedTasks": 4995,
+      "verified": true,
+      "invariantsIntact": true,
+      "timings": {
+        "profileMs": 8.7,
+        "generationMs": 127.06,
+        "doubleJustifyMs": 152.86,
+        "verifyMs": 25.76,
+        "totalMs": 323.38
+      },
+      "workerEstimate": {
+        "cloneMs": 20.46,
+        "payloadKB": 2842.7
+      },
+      "rssMiB": 277.1
+    },
+    {
+      "label": "5000-sparse-backward-r20-c60",
+      "tasks": 5000,
+      "resources": 20,
+      "status": "budget-exhausted",
+      "attempts": 4,
+      "excessBefore": 104880,
+      "excessAfter": 48528,
+      "movedTasks": 4996,
+      "verified": false,
+      "invariantsIntact": true,
+      "timings": {
+        "profileMs": 10.97,
+        "generationMs": 211.22,
+        "doubleJustifyMs": 428.42,
+        "verifyMs": 26.49,
+        "totalMs": 684.81
+      },
+      "workerEstimate": {
+        "cloneMs": 13.83,
+        "payloadKB": 1865.9
+      },
+      "rssMiB": 272.5
+    },
+    {
+      "label": "5000-dense-backward-r40-c60",
+      "tasks": 5000,
+      "resources": 40,
+      "status": "feasible-heuristic",
+      "attempts": 3,
+      "excessBefore": 104826,
+      "excessAfter": 0,
+      "movedTasks": 4995,
+      "verified": true,
+      "invariantsIntact": true,
+      "timings": {
+        "profileMs": 15.76,
+        "generationMs": 156.48,
+        "doubleJustifyMs": 147.58,
+        "verifyMs": 27.41,
+        "totalMs": 448
+      },
+      "workerEstimate": {
+        "cloneMs": 19.6,
+        "payloadKB": 2845.1
+      },
+      "rssMiB": 293.1
+    }
+  ]
+}

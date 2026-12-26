@@ -1,0 +1,16 @@
+{
+  "name": "Chronos — Planificación Temporal y Académica",
+  "short_name": "Chronos",
+  "description": "Plataforma local de diagramas Gantt, redes PERT, ruta crítica CPM, Kanban, EDT/WBS y planificación académica.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F4EC",
+  "theme_color": "#162436",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

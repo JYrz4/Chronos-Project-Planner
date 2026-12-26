@@ -1,0 +1,635 @@
+<div class="container page-shell management">
+  @if (error(); as message) { <p class="management-alert" role="alert">{{ message }}</p> }
+  @if (notice(); as message) { <p role="status">{{ message }}</p> }
+  @if (newScenario()) {
+    <section class="card">
+      <h1 class="page-title">Nuevo escenario laboral</h1>
+      <form class="fields" (submit)="createScenario($event, 'blank')">
+        <label>Nombre del escenario nuevo<input class="input" name="name" maxlength="200" required></label>
+        <label>Inicio del escenario<input class="input" name="start" type="datetime-local" [value]="defaultScenarioStart" required></label>
+        <label>Zona del escenario<input class="input" name="zone" value="Europe/Madrid" required></label>
+        <label>Moneda del escenario<input class="input narrow" name="currency" maxlength="3" value="EUR" required></label>
+        <label class="check"><input type="checkbox" name="example"> Incluir ejemplo ficticio</label>
+        <button class="btn btn-primary" type="submit" [disabled]="busy()">Crear escenario nuevo</button>
+      </form>
+    </section>
+  } @else if (plan(); as activePlan) {
+    <header class="management-header">
+      <div><h1 class="page-title">Seguimiento · {{ active()?.name }}</h1>
+        @if (data()?.scenario; as scenario) { <p><strong>Simulación</strong> · Reloj {{ shownDate(scenario.clock) }}</p> }
+      </div>
+      <div class="toolbar">
+        <a routerLink="/plan" class="btn">Abrir cronograma</a>
+        <a routerLink="/reports" class="btn">Informes y exportar</a>
+      </div>
+    </header>
+    @if (data(); as values) {
+      @let overview = report()!;
+      <div class="toolbar" aria-label="Vistas de gestión">
+        <button type="button" class="btn" [attr.aria-pressed]="pane() === 'follow'" (click)="go('follow')">Ejecución</button>
+        @if (store.interfaceLevel() === 'professional') {
+          <button type="button" class="btn" [attr.aria-pressed]="pane() === 'economy'" (click)="go('economy')">Economía</button>
+        }
+        <button type="button" class="btn" [attr.aria-pressed]="pane() === 'register'" (click)="go('register')">Registros del proyecto</button>
+        <button type="button" class="btn" [attr.aria-pressed]="pane() === 'simulation'" (click)="go('simulation')">Escenarios</button>
+        <button type="button" class="btn btn-sm" [attr.aria-pressed]="store.interfaceLevel() === 'simple'"
+                (click)="store.setInterfaceLevel('simple'); go('follow')">Sencillo</button>
+        <button type="button" class="btn btn-sm" [attr.aria-pressed]="store.interfaceLevel() === 'professional'"
+                (click)="store.setInterfaceLevel('professional')">Profesional</button>
+      </div>
+      <section class="card status-card">
+        <form class="fields" (submit)="saveState($event)">
+          <label>Fecha de estado<input class="input" type="datetime-local" name="status" [value]="date(values.statusAt)" required></label>
+          <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar fecha de estado</button>
+        </form>
+        <p>Entrega prevista <strong>{{ shownDate(values.forecast?.finish ?? schedule()?.finish) }}</strong>
+          @if (values.forecast) { · Previsión aprobada al {{ shownDate(values.forecast.asOf) }} }
+          · {{ overdue() }} vencidas en el filtro · {{ schedule()?.conflicts?.length ?? 0 }} conflictos de planificación
+        </p>
+        @if (milestones().length) {
+          <p>Próximos hitos
+            @for (milestone of milestones(); track milestone.task.id) { · {{ milestone.task.title }} {{ shownDate(milestone.finish) }} }
+          </p>
+        }
+      </section>
+
+      @if (pane() === 'follow') {
+        <section class="card">
+          <div class="management-header"><h2>Tareas y fechas</h2>
+            <div class="toolbar">
+              <button type="button" class="btn btn-sm" [attr.aria-pressed]="layout() === 'table'" (click)="layout.set('table')">Tabla</button>
+              <button type="button" class="btn btn-sm" [attr.aria-pressed]="layout() === 'calendar'" (click)="layout.set('calendar')">Calendario</button>
+              <button type="button" class="btn btn-sm" [attr.aria-pressed]="layout() === 'kanban'" (click)="layout.set('kanban')">Tablero</button>
+            </div>
+          </div>
+          <div class="fields">
+            <label>Buscar tarea<input class="input" type="search" (input)="taskFilter.set(value($event)); page.set(0)"></label>
+            <label>Mis tareas por responsable<select class="input" aria-label="Mis tareas por responsable" (change)="owner.set(value($event)); page.set(0)">
+              <option value="">Todos</option>
+              @for (name of owners(); track name) { <option [value]="name">{{ name }}</option> }
+            </select></label>
+          </div>
+          @if (layout() === 'kanban') {
+            <div class="board">
+              @for (state of states; track state.value) {
+                <section><h3>{{ state.label }}</h3>
+                  @for (row of pageRows(); track row.task.id) {
+                    @if ((row.actual?.state ?? 'pending') === state.value) {
+                      <button class="btn btn-sm" type="button" (click)="select(row.task)">{{ row.task.title }} · {{ row.actual ? row.actual.physical / 100 + '%' : 'Sin registro' }}</button>
+                    }
+                  }
+                </section>
+              }
+            </div>
+          } @else if (layout() === 'calendar') {
+            <div class="agenda" aria-label="Agenda por fecha de entrega">
+              @for (row of pageRows(); track row.task.id; let i = $index) {
+                @let day = date(row.finish).slice(0, 10);
+                @if (i === 0 || day !== date(pageRows()[i - 1].finish).slice(0, 10)) { <h3>{{ day || 'Sin fecha calculada' }}</h3> }
+                <div class="toolbar">
+                  <button class="btn btn-sm" type="button" (click)="select(row.task)">{{ row.task.title }}</button>
+                  <span>{{ date(row.finish).slice(11) }} {{ row.task.owner }}</span>
+                  @if (row.overdue) { <span class="flag">Vencida</span> }
+                  @if (row.actual?.state === 'done') { <span>Terminada {{ shownDate(row.actual?.actualFinish) }}</span> }
+                </div>
+              } @empty { <p>Sin tareas para este filtro.</p> }
+            </div>
+          } @else {
+            <div class="scrollable">
+              <table class="data-table">
+                <thead><tr><th>Tarea</th><th>Fin de referencia</th><th>Plan actual</th><th>Fin real</th><th>Previsión</th><th>Avance</th><th>Pendiente</th></tr></thead>
+                <tbody>
+                  @for (row of pageRows(); track row.task.id) {
+                    <tr [class.selected]="task()?.id === row.task.id">
+                      <th scope="row"><button class="btn btn-sm" type="button" (click)="select(row.task)">{{ row.task.title }}</button>
+                        @if (row.overdue) { <span class="flag"> Vencida</span> }
+                      </th>
+                      <td>{{ shownDate(row.baseline?.end) }}</td>
+                      <td>{{ shownDate(row.timing?.end) }}</td><td>{{ shownDate(row.actual?.actualFinish) }}</td>
+                      <td>{{ shownDate(row.forecast?.end) }}</td>
+                      <td>{{ row.actual ? row.actual.physical / 100 + '%' : 'Sin registro' }}</td>
+                      <td>{{ duration(row.actual?.state === 'done' ? 0 : row.observed?.remaining?.work) }}</td>
+                    </tr>
+                  } @empty { <tr><td colspan="7">Sin tareas para este filtro.</td></tr> }
+                </tbody>
+              </table>
+            </div>
+          }
+          <div class="toolbar pagination">
+            <button type="button" class="btn btn-sm" [disabled]="page() === 0" (click)="page.set(page() - pageSize)">Tareas anteriores</button>
+            <button type="button" class="btn btn-sm" [disabled]="page() + pageSize >= rows().length" (click)="page.set(page() + pageSize)">Tareas siguientes</button>
+          </div>
+        </section>
+        @if (task(); as selected) {
+          @let observed = overview.observed.get(selected.id);
+          @let corrected = correction();
+          <section class="card" aria-label="Registro de la tarea">
+            <h2>{{ selected.title }}</h2>
+            <p>Inicio real {{ shownDate(observed?.progress?.actualStart) }} · Trabajo realizado {{ duration(observed?.work) }}
+              · Coste registrado {{ money(observed?.actual) }}</p>
+            @if (corrected) {
+              <p class="management-alert">Corrección de {{ corrected.id }} · {{ shownDate(corrected.at) }}
+                <button class="btn btn-sm" type="button" (click)="correction.set(null)">Cancelar corrección</button>
+              </p>
+            }
+            @if (!corrected || corrected.kind === 'progress') {
+              <details [open]="!corrected || corrected.kind === 'progress'"><summary>Registrar avance</summary>
+                @let prior = corrected?.kind === 'progress' ? corrected : observed?.progress;
+                <form class="fields" (submit)="record('progress', $event)">
+                  <label>Fecha del avance<input class="input" name="at" type="datetime-local" [value]="date(corrected?.at ?? values.statusAt)" required></label>
+                  <label>Avance físico (%)<input class="input narrow" type="number" step="0.01" min="0" max="100" name="physical" [value]="prior ? prior.physical / 100 : ''" required></label>
+                  <label>Estado de ejecución<select class="input" aria-label="Estado de ejecución" name="state">
+                    @for (state of states; track state.value) {
+                      <option [value]="state.value" [selected]="state.value === (prior?.state ?? 'pending')">{{ state.label }}</option>
+                    }
+                  </select></label>
+                  <label>Inicio real<input class="input" type="datetime-local" name="actualStart" [value]="date(prior?.actualStart)"></label>
+                  <label>Fin real<input class="input" type="datetime-local" name="actualFinish" [value]="date(prior?.actualFinish)"></label>
+                  <label>Referencia del avance<input class="input" name="source" [value]="corrected?.source ?? ''" maxlength="2000"></label>
+                  <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar avance</button>
+                </form>
+              </details>
+            }
+            @if (!corrected || corrected.kind === 'work') {
+              <details [open]="corrected?.kind === 'work'"><summary>Registrar horas</summary>
+                <form class="fields" (submit)="record('work', $event)">
+                  <label>Fecha de las horas<input class="input" name="at" type="datetime-local" [value]="date(corrected?.at ?? values.statusAt)" required></label>
+                  <label>Horas trabajadas<input class="input narrow" name="hours" placeholder="p. ej. 2 h" [value]="corrected && corrected.kind === 'work' ? corrected.minutes + ' min' : ''" required></label>
+                  <label>Recurso de las horas<select class="input" name="resource">
+                    <option value="">Sin identificar</option>
+                    @for (resource of activePlan.resources; track resource.id) {
+                      @if (resource.kind !== 'material') { <option [value]="resource.id" [selected]="corrected && corrected.kind === 'work' && corrected.resourceId === resource.id">{{ resource.name }}</option> }
+                    }
+                  </select></label>
+                  <label>Referencia de las horas<input class="input" name="source" [value]="corrected?.source ?? ''" maxlength="2000"></label>
+                  <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar horas</button>
+                </form>
+              </details>
+            }
+            @if (!corrected || corrected.kind === 'cost') {
+              <details [open]="corrected?.kind === 'cost'"><summary>Registrar gasto</summary>
+                <form class="fields" (submit)="record('cost', $event)">
+                  <label>Fecha del gasto<input class="input" name="at" type="datetime-local" [value]="date(corrected?.at ?? values.statusAt)" required></label>
+                  <label>Importe del gasto ({{ values.currency }})<input class="input narrow" name="amount" inputmode="decimal"
+                    [value]="corrected && corrected.kind === 'cost' ? moneyInput(corrected.amount) : ''" required></label>
+                  <label>Clase de gasto<select class="input" name="type">
+                    @for (type of costTypes; track type[0]) { <option [value]="type[0]" [selected]="corrected && corrected.kind === 'cost' && corrected.costType === type[0]">{{ type[1] }}</option> }
+                  </select></label>
+                  <label>Compromiso asociado<select class="input" name="commitment">
+                    <option value="">Sin compromiso</option>
+                    @for (commitment of values.commitments; track commitment.id) {
+                      @if (commitment.taskId === selected.id) { <option [value]="commitment.id" [selected]="corrected && corrected.kind === 'cost' && corrected.commitmentId === commitment.id">{{ commitment.description }}</option> }
+                    }
+                  </select></label>
+                  <label>Recurso del gasto<select class="input" name="resource">
+                    <option value="">Sin identificar</option>
+                    @for (resource of activePlan.resources; track resource.id) {
+                      <option [value]="resource.id" [selected]="corrected && corrected.kind === 'cost' && corrected.resourceId === resource.id">{{ resource.name }}</option>
+                    }
+                  </select></label>
+                  <label>Referencia del gasto<input class="input" name="source" [value]="corrected?.source ?? ''" maxlength="2000"></label>
+                  <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar gasto</button>
+                </form>
+              </details>
+            }
+            @if (!corrected || corrected.kind === 'remaining') {
+              <details [open]="corrected?.kind === 'remaining'"><summary>Trabajo y duración pendientes</summary>
+                <form class="fields" (submit)="record('remaining', $event)">
+                  <label>Fecha de la estimación<input class="input" name="at" type="datetime-local" [value]="date(corrected?.at ?? values.statusAt)" required></label>
+                  <label>Trabajo pendiente<input class="input narrow" name="work" [value]="corrected && corrected.kind === 'remaining' && corrected.work !== null ? corrected.work + ' min' : ''" placeholder="p. ej. 2 h"></label>
+                  <label>Duración restante<input class="input narrow" name="duration" [value]="corrected && corrected.kind === 'remaining' && corrected.duration !== null ? corrected.duration + ' min' : ''" placeholder="p. ej. 3 h"></label>
+                  <label>Referencia de la estimación<input class="input" name="source" [value]="corrected?.source ?? ''" maxlength="2000"></label>
+                  <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar trabajo pendiente</button>
+                </form>
+              </details>
+            }
+            <details><summary>Historial de ejecución ({{ taskEntries().length }})</summary>
+              <ul>
+                @for (row of taskEntries().slice(historyPage(), historyPage() + pageSize); track row.entry.id) {
+                  @let record = row.entry;
+                  <li>{{ shownDate(record.at) }} ·
+                    @switch (record.kind) {
+                      @case ('progress') { Avance {{ record.physical / 100 }} % }
+                      @case ('work') { Horas {{ duration(record.minutes) }} {{ resources().get(record.resourceId ?? '') }} }
+                      @case ('cost') { Gasto {{ money(record.amount) }} }
+                      @case ('remaining') { Trabajo {{ duration(record.work) }} · duración {{ duration(record.duration) }} }
+                    }
+                    @if (record.source) { · {{ record.source }} }
+                    · Registrado {{ record.recordedAt }}
+                    @if (row.corrected) { · Sustituido }
+                    @else {
+                      <button class="btn btn-sm" type="button" [disabled]="busy()" (click)="correction.set(record)">Corregir registro</button>
+                    }
+                  </li>
+                }
+              </ul>
+              <div class="toolbar">
+                <button class="btn btn-sm" type="button" [disabled]="historyPage() === 0" (click)="historyPage.set(historyPage() - pageSize)">Registros anteriores</button>
+                <button class="btn btn-sm" type="button" [disabled]="historyPage() + pageSize >= taskEntries().length" (click)="historyPage.set(historyPage() + pageSize)">Registros siguientes</button>
+              </div>
+            </details>
+            <details><summary>Notas, comprobación y entregables</summary>
+              <p>Las comprobaciones y la aceptación se guardan por separado del avance físico.</p>
+              <form class="fields" (submit)="updateDetails($event, 'notes')">
+                <label>Notas de ejecución<textarea class="input" name="notes" maxlength="10000" [value]="details()?.notes ?? ''"></textarea></label>
+                <button type="submit" class="btn btn-sm" [disabled]="busy()">Guardar notas</button>
+              </form>
+              <form class="fields" (submit)="updateDetails($event, 'checklist')">
+                <label>Nueva comprobación<input class="input" name="title" maxlength="500" required></label>
+                <button type="submit" class="btn btn-sm" [disabled]="busy()">Añadir comprobación</button>
+              </form>
+              <ul>@for (item of details()?.checklist ?? []; track item.id) {
+                <li><label><input type="checkbox" [checked]="item.done" [disabled]="busy()" (change)="toggleDetail(selected.id, item.id, 'checklist')"> {{ item.title }}</label></li>
+              }</ul>
+              <form class="fields" (submit)="updateDetails($event, 'deliverable')">
+                <label>Nuevo entregable<input class="input" name="title" maxlength="500" required></label>
+                <label>Criterio de aceptación<input class="input" name="criteria" maxlength="4000"></label>
+                <button type="submit" class="btn btn-sm" [disabled]="busy()">Añadir entregable</button>
+              </form>
+              <ul>@for (item of details()?.deliverables ?? []; track item.id) {
+                <li><label><input type="checkbox" [checked]="item.accepted" [disabled]="busy()" (change)="toggleDetail(selected.id, item.id, 'deliverable')">
+                  {{ item.title }} · {{ item.criteria }} · {{ item.accepted ? 'Aceptado' : 'Por aceptar' }}</label></li>
+              }</ul>
+            </details>
+          </section>
+        }
+        @if (store.interfaceLevel() === 'professional') {
+          <section class="card">
+            <h2>Previsión del trabajo pendiente</h2>
+            <p>El cálculo parte de la fecha de estado y conserva el plan inicial y la ejecución registrada.</p>
+            <button class="btn" type="button" [disabled]="busy() || store.saveState() !== 'saved'" (click)="proposeRemaining()">Previsualizar trabajo pendiente</button>
+            @if (remaining(); as preview) {
+              <ul>@for (issue of preview.issues.slice(0, pageSize); track $index) { <li>{{ issue }}</li> }</ul>
+              @if (preview.assessment; as assessment) {
+                <p>Fin del plan {{ shownDate(schedule()?.finish) }} · Fin propuesto {{ shownDate(assessment.next.management?.forecast?.finish) }}</p>
+                @if (forecastDifferences().length) {
+                  <p>{{ forecastDifferences().length }} tareas con fin distinto</p>
+                  <ul>@for (item of forecastDifferences().slice(0, pageSize); track item.taskId) {
+                    <li>{{ label(item.taskId) }} · {{ shownDate(item.before) }} → {{ shownDate(item.after) }}</li>
+                  }</ul>
+                }
+                <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="accept(assessment, 'remaining')">Confirmar previsión</button>
+              }
+              <button class="btn" type="button" (click)="remaining.set(null)">Cerrar previsión</button>
+            }
+          </section>
+        }
+      } @else if (pane() === 'economy' && store.interfaceLevel() === 'professional') {
+        <section class="card">
+          <h2>Presupuesto y seguimiento económico</h2>
+          <div class="metrics">
+            <div><strong>Presupuesto vigente</strong><span>{{ money(overview.budget) }}</span></div>
+            <div><strong>Coste planificado</strong><span>{{ money(overview.estimate) }}</span></div>
+            <div><strong>Gasto registrado</strong><span>{{ money(overview.actual) }}</span></div>
+            <div><strong>Compromiso pendiente</strong><span>{{ money(overview.outstanding) }}</span></div>
+          </div>
+          <p>Un gasto asociado descuenta su importe del compromiso pendiente. Las tarifas se aplican al coste planificado.</p>
+          <label>Seleccionar tarea para presupuesto
+            <select class="input" aria-label="Seleccionar tarea para presupuesto" (change)="taskById().get(value($event)) && select(taskById().get(value($event))!)">
+              <option value="">Elige una tarea</option>
+              @for (item of leaves(); track item.id) {
+                <option [value]="item.id" [selected]="task()?.id === item.id">{{ item.title }}</option>
+              }
+            </select>
+          </label>
+          @if (task(); as selected) {
+            <form class="fields" (submit)="saveBudget($event)">
+              <label>Presupuesto de la tarea ({{ values.currency }})<input class="input" name="total" inputmode="decimal" [value]="moneyInput(existingBudget(selected.id)?.total)"></label>
+              <label>Coste fijo previsto<input class="input" name="fixed" inputmode="decimal" [value]="moneyInput(existingBudget(selected.id)?.fixed)"></label>
+              <label>Referencia del presupuesto<input class="input" name="source" [value]="existingBudget(selected.id)?.source ?? ''"></label>
+              <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar presupuesto</button>
+            </form>
+            <details><summary>Registrar compromiso</summary>
+              <form class="fields" (submit)="saveCommitment($event)">
+                <label>Fecha del compromiso<input class="input" name="at" type="datetime-local" [value]="date(values.statusAt)" required></label>
+                <label>Importe comprometido<input class="input" name="amount" inputmode="decimal" required></label>
+                <label>Referencia del compromiso<input class="input" name="description" required></label>
+                <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar compromiso</button>
+              </form>
+              <ul>@for (item of overview.commitmentBalance.slice(0, pageSize); track item.id) {
+                @if (item.taskId === selected.id) { <li>{{ item.description }} · {{ money(item.amount) }} · pendiente {{ money(item.outstanding) }}</li> }
+              }</ul>
+            </details>
+          }
+          <details><summary>Tarifas por periodo</summary>
+            <form class="fields" (submit)="saveRate($event)">
+              <label>Recurso para tarifa<select class="input" name="resource" required>
+                <option value="">Elige un recurso</option>
+                @for (resource of activePlan.resources; track resource.id) { <option [value]="resource.id">{{ resource.name }}</option> }
+              </select></label>
+              <label>Tarifa efectiva desde<input class="input" name="from" type="datetime-local" [value]="date(values.statusAt)" required></label>
+              <label>Tarifa por hora o unidad<input class="input" name="rate" inputmode="decimal" required></label>
+              <label>Referencia de la tarifa<input class="input" name="source"></label>
+              <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar tarifa</button>
+            </form>
+            <ul>@for (item of values.rates.slice(0, pageSize); track $index) {
+              <li>{{ resources().get(item.resourceId) ?? item.resourceId }} · {{ shownDate(item.from) }} · {{ money(item.amount) }}</li>
+            }</ul>
+          </details>
+        </section>
+        <section class="card">
+          <h2>Líneas base y valor ganado</h2>
+          <p>Una línea base conserva las fechas, el trabajo y el presupuesto de referencia. El valor ganado pondera el avance físico por ese presupuesto.</p>
+          <form class="fields" (submit)="capture($event)">
+            <label>Nombre de la línea base<input class="input" name="name" maxlength="200" required></label>
+            <button class="btn btn-primary" type="submit" [disabled]="busy()">Capturar línea base económica</button>
+          </form>
+          <label>Línea base activa<select class="input" aria-label="Línea base activa" (change)="selectBaseline(value($event))">
+            <option value="" [selected]="!values.activeBaselineId">Sin línea base activa</option>
+            @for (baseline of values.baselines; track baseline.id) { <option [value]="baseline.id" [selected]="baseline.id === values.activeBaselineId">{{ baseline.name }}</option> }
+          </select></label>
+          @if (overview.evm; as evm) {
+            <div class="metrics">
+              @for (metric of metricKeys; track metric.key) {
+                <div><strong>{{ metric.name }}</strong><span>{{ this.metric(metric.key, evm[metric.key]) }}</span><small>{{ metric.help }}</small></div>
+              }
+            </div>
+            <p>Alcance desde la captura · {{ overview.added.length }} altas, {{ overview.removed.length }} bajas y {{ overview.modified.length }} cambios.</p>
+            <details><summary>Detalle por tarea y cambios de alcance</summary>
+              <div class="scrollable">
+                <table class="data-table">
+                  <thead><tr><th>Tarea</th><th>Presupuesto</th><th>Planificado</th><th>Ganado</th><th>Real</th><th>Alcance</th></tr></thead>
+                  <tbody>@for (row of evm.rows.slice(registerPage(), registerPage() + pageSize); track row.taskId) {
+                    <tr><th scope="row">{{ label(row.taskId) }}</th><td>{{ money(row.bac) }}</td><td>{{ money(row.pv) }}</td>
+                      <td>{{ money(row.ev) }}</td><td>{{ money(row.ac) }}</td><td>{{ overview.removed.includes(row.taskId) ? 'Baja' : overview.modified.includes(row.taskId) ? 'Cambio' : 'En línea base' }}</td></tr>
+                  }</tbody>
+                </table>
+              </div>
+              @if (overview.added.length) { <p>Altas fuera de la línea base · {{ addedNames() }}</p> }
+              <div class="toolbar">
+                <button class="btn btn-sm" type="button" [disabled]="registerPage() === 0" (click)="registerPage.set(registerPage() - pageSize)">Indicadores anteriores</button>
+                <button class="btn btn-sm" type="button" [disabled]="registerPage() + pageSize >= evm.rows.length" (click)="registerPage.set(registerPage() + pageSize)">Indicadores siguientes</button>
+              </div>
+            </details>
+            <button class="btn btn-sm" type="button" [attr.aria-expanded]="curveOpen()" (click)="curveOpen.set(!curveOpen())">Serie acumulada</button>
+            @if (curveOpen()) {
+              @if (series().length && (evm.bac !== null || evm.ac !== null || evm.ev !== null)) {
+                <app-economic-series [points]="series()" [projection]="economicProjection()" />
+              }
+              <div class="scrollable">
+                <table class="data-table series">
+                  <thead><tr><th>Fecha</th><th>Planificado</th><th>Ganado observado</th><th>Coste observado</th></tr></thead>
+                  <tbody>@for (point of series(); track point.at) {
+                    <tr><th scope="row">{{ shownDate(point.at) }}</th>
+                      <td>{{ money(point.pv) }} @if (point.pv !== null) { <meter [max]="seriesMax()" [value]="point.pv" aria-label="Planificado"></meter> }</td>
+                      <td>{{ money(point.ev) }} @if (point.ev !== null) { <meter [max]="seriesMax()" [value]="point.ev" aria-label="Ganado observado"></meter> }</td>
+                      <td>{{ money(point.ac) }} @if (point.ac !== null && point.ac >= 0) { <meter [max]="seriesMax()" [value]="point.ac" aria-label="Coste observado"></meter> }</td>
+                    </tr>
+                  }</tbody>
+                </table>
+              </div>
+              @if (evm.eac !== null) { <p>Coste proyectado al concluir {{ money(evm.eac) }} si se mantiene la eficiencia económica.</p> }
+            }
+          } @else { <p>Activa una línea base económica para calcular los indicadores.</p> }
+        </section>
+      } @else if (pane() === 'register') {
+        <section class="card">
+          <h2>Riesgos</h2>
+          <p>Escala ordinal de 1 a 5 para probabilidad e impacto. El producto clasifica la prioridad.</p>
+          <form class="fields" (submit)="saveRisk($event)">
+            <label>Descripción del riesgo<input class="input" name="description" required maxlength="2000"></label>
+            <label>Categoría del riesgo<input class="input" name="category" maxlength="200"></label>
+            <label>Probabilidad<input class="input narrow" name="probability" type="number" min="1" max="5" value="3" required></label>
+            <label>Impacto<input class="input narrow" name="impact" type="number" min="1" max="5" value="3" required></label>
+            <label>Responsable del riesgo<input class="input" name="owner"></label>
+            <label>Medida preventiva<input class="input" name="prevention"></label>
+            <label>Contingencia<input class="input" name="contingency"></label>
+            <label>Revisión del riesgo<input class="input" name="review" type="datetime-local"></label>
+            <label>Tarea relacionada con el riesgo<select class="input" name="task">
+              <option value="">Proyecto</option>@for (item of leaves(); track item.id) { <option [value]="item.id">{{ item.title }}</option> }
+            </select></label>
+            <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar riesgo</button>
+          </form>
+          <details><summary>Matriz de riesgo</summary>
+            <table class="data-table risk-matrix">
+              <thead><tr><th>Probabilidad / Impacto</th>@for (n of [1,2,3,4,5]; track n) { <th>{{ n }}</th> }</tr></thead>
+              <tbody>@for (probability of [5,4,3,2,1]; track probability) {
+                <tr><th scope="row">{{ probability }}</th>@for (impact of [1,2,3,4,5]; track impact) {
+                  <td [attr.data-risk]="riskClass(probability * impact)">{{ probability * impact }} · {{ riskClass(probability * impact) }}</td>
+                }</tr>
+              }</tbody>
+            </table>
+            <form class="fields" (submit)="saveThresholds($event)">
+              <label>Umbral medio<input class="input narrow" name="medium" type="number" min="2" max="24" [value]="values.riskThresholds.medium" required></label>
+              <label>Umbral alto<input class="input narrow" name="high" type="number" min="3" max="25" [value]="values.riskThresholds.high" required></label>
+              <button class="btn btn-sm" type="submit" [disabled]="busy()">Guardar matriz</button>
+            </form>
+          </details>
+          <ul>@for (risk of values.risks.slice(registerPage(), registerPage() + pageSize); track risk.id) {
+            <li><strong>{{ risk.description }}</strong> · {{ riskClass(risk.probability * risk.impact) }} · {{ risk.owner || 'Sin responsable' }}
+              <select class="input inline" [attr.aria-label]="'Estado del riesgo ' + risk.description" (change)="riskState(risk.id, $event)">
+                <option value="open" [selected]="risk.state === 'open'">Abierto</option><option value="mitigated" [selected]="risk.state === 'mitigated'">Mitigado</option><option value="closed" [selected]="risk.state === 'closed'">Cerrado</option>
+              </select>
+            </li>
+          }</ul>
+        </section>
+        <section class="card">
+          <h2>Incidencias</h2>
+          <p>El registro describe el problema. Los impactos quedan como información para decidir.</p>
+          <form class="fields" (submit)="saveIssue($event)">
+            <label>Descripción de la incidencia<input class="input" name="description" required maxlength="2000"></label>
+            <label>Fecha de la incidencia<input class="input" name="at" type="datetime-local" [value]="date(values.statusAt)" required></label>
+            <label>Responsable de la incidencia<input class="input" name="owner"></label>
+            <label>Gravedad<input class="input narrow" type="number" name="severity" min="1" max="5" value="3" required></label>
+            <label>Demora estimada<input class="input narrow" name="delay" placeholder="p. ej. 2 h"></label>
+            <label>Impacto económico<input class="input narrow" name="cost" inputmode="decimal"></label>
+            <label>Acción correctiva<input class="input" name="action"></label>
+            <label>Tarea relacionada con la incidencia<select class="input" name="task">
+              <option value="">Proyecto</option>@for (item of leaves(); track item.id) { <option [value]="item.id">{{ item.title }}</option> }
+            </select></label>
+            <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar incidencia</button>
+          </form>
+          <ul>@for (issue of values.issues.slice(registerPage(), registerPage() + pageSize); track issue.id) {
+            <li><strong>{{ issue.description }}</strong> · {{ shownDate(issue.at) }} · {{ issue.state === 'open' ? 'Abierta' : 'Cerrada' }}
+              <button class="btn btn-sm" type="button" (click)="issueState(issue)">{{ issue.state === 'open' ? 'Cerrar incidencia' : 'Reabrir incidencia' }}</button>
+              @if (issue.taskIds.length === 1 && (issue.delay !== null || issue.cost !== null)) {
+                <button class="btn btn-sm" type="button" [disabled]="busy()" (click)="proposeIssue(issue)">Previsualizar consecuencia</button>
+              }
+            </li>
+          }</ul>
+          @if (issueReview(); as preview) {
+            <div class="management-alert">
+              <p>{{ preview.issue.description }} · Fin actual {{ shownDate(schedule()?.finish) }} · Fin propuesto {{ shownDate(preview.finish) }}</p>
+              @if (preview.issue.cost !== null) { <p>Variación del coste fijo previsto {{ money(preview.issue.cost) }}.</p> }
+              <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="accept(preview.assessment, 'issue')">Aplicar consecuencia</button>
+              <button class="btn" type="button" (click)="issueReview.set(null)">Cancelar consecuencia</button>
+            </div>
+          }
+        </section>
+        <section class="card">
+          <h2>Solicitudes de cambio</h2>
+          <form class="fields" (submit)="saveChange($event)">
+            <label>Situación anterior<input class="input" name="before"></label>
+            <label>Cambio propuesto<input class="input" name="proposal" required></label>
+            <label>Justificación<input class="input" name="reason"></label>
+            <label>Impacto del cambio<input class="input" name="impact"></label>
+            <label>Fecha de la solicitud<input class="input" name="at" type="datetime-local" [value]="date(values.statusAt)" required></label>
+            <label>Tarea afectada<select class="input" name="task">
+              <option value="">Proyecto</option>@for (item of leaves(); track item.id) { <option [value]="item.id">{{ item.title }}</option> }
+            </select></label>
+            <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar solicitud</button>
+          </form>
+          <ul>@for (request of values.changes.slice(registerPage(), registerPage() + pageSize); track request.id) {
+            <li>{{ request.proposal }} · {{ shownDate(request.at) }}
+              <select class="input inline" [disabled]="!!request.issueId" [attr.aria-label]="'Decisión de ' + request.proposal" (change)="decision(request.id, $event)">
+                <option value="pending" [selected]="request.decision === 'pending'">Pendiente</option>
+                <option value="approved" [selected]="request.decision === 'approved'">Aprobada</option>
+                <option value="rejected" [selected]="request.decision === 'rejected'">Rechazada</option>
+              </select>
+            </li>
+          }</ul>
+          <div class="toolbar">
+            <button class="btn btn-sm" type="button" [disabled]="registerPage() === 0" (click)="registerPage.set(registerPage() - pageSize)">Filas anteriores</button>
+            <button class="btn btn-sm" type="button" [disabled]="registerPage() + pageSize >= registerCount()" (click)="registerPage.set(registerPage() + pageSize)">Filas siguientes</button>
+          </div>
+        </section>
+        <section class="card">
+          <h2>Cartera</h2>
+          <form class="fields" (submit)="savePortfolio($event)">
+            <label>Programa<input class="input" name="program" maxlength="200" [value]="values.portfolio.program"></label>
+            <label>Agrupación<input class="input" name="group" maxlength="200" [value]="values.portfolio.group"></label>
+            <label>Prioridad de cartera<input class="input narrow" name="priority" type="number" min="0" max="100" [value]="values.portfolio.priority" required></label>
+            <label>Fecha límite de cartera<input class="input" name="deadline" type="datetime-local" [value]="date(values.portfolio.deadline)"></label>
+            <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar ficha de cartera</button>
+          </form>
+        </section>
+      } @else if (pane() === 'simulation') {
+        <section class="card">
+          <h2>Crear un escenario independiente</h2>
+          <form class="fields" (submit)="createScenario($event, 'copy')">
+            <label>Nombre del escenario<input class="input" name="name" maxlength="200" required></label>
+            <label>Origen del escenario<select class="input" name="baseline">
+              <option value="">Proyecto actual guardado</option>
+              @for (baseline of values.baselines; track baseline.id) { <option [value]="baseline.id">{{ baseline.name }}</option> }
+            </select></label>
+            <button class="btn btn-primary" type="submit" [disabled]="busy()">Crear escenario</button>
+          </form>
+          <details><summary>Empezar desde un plan nuevo o ficticio</summary>
+            <form class="fields" (submit)="createScenario($event, 'blank')">
+              <label>Nombre del escenario nuevo<input class="input" name="name" maxlength="200" required></label>
+              <label>Inicio del escenario<input class="input" name="start" type="datetime-local" [value]="date(values.statusAt)" required></label>
+              <label class="check"><input type="checkbox" name="example"> Incluir ejemplo ficticio</label>
+              <button class="btn btn-primary" type="submit" [disabled]="busy()">Crear escenario nuevo</button>
+            </form>
+          </details>
+        </section>
+        @if (values.scenario; as scenario) {
+          <section class="card">
+            <h2>Reloj y acontecimientos</h2>
+            @if (scenario.origin; as origin) { <p>Origen {{ origin.name }} · revisión {{ origin.revision }} · referencia capturada</p> }
+            <form class="fields" (submit)="advanceClock($event)">
+              <label>Reloj simulado<input class="input" name="clock" type="datetime-local" [value]="date(scenario.clock)" required></label>
+              <button class="btn" type="submit" [disabled]="busy()">Avanzar reloj</button>
+            </form>
+            <form class="fields" (submit)="proposeEvent($event)">
+              <label>Tipo de acontecimiento<select class="input" aria-label="Tipo de acontecimiento" (change)="action.set(value($event)); simulation.set(null)">
+                @for (type of actions; track type[0]) { <option [value]="type[0]" [selected]="type[0] === action()">{{ type[1] }}</option> }
+              </select></label>
+              <label>Descripción del acontecimiento<input class="input" name="description" maxlength="2000" required></label>
+              @if (['absence','breakdown','cost','resource'].includes(action())) {
+                <label>Recurso afectado<select class="input" aria-label="Recurso afectado" name="resource" required>
+                  <option value="">Elige un recurso</option>@for (item of activePlan.resources; track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+                </select></label>
+              }
+              @if (['delay','deadline','duration','dependency','resource','completion'].includes(action())) {
+                <label>Tarea afectada por el acontecimiento<select class="input" name="task" required>
+                  <option value="">Elige una tarea</option>@for (item of leaves(); track item.id) { <option [value]="item.id">{{ item.title }}</option> }
+                </select></label>
+              }
+              @if (['absence','breakdown','completion'].includes(action())) {
+                <label>Desde<input class="input" name="start" type="datetime-local" [value]="date(scenario.clock)" required></label>
+              }
+              @if (['absence','breakdown','delay','deadline','completion'].includes(action())) {
+                <label>Hasta<input class="input" name="end" type="datetime-local" required></label>
+              }
+              @if (action() === 'cost') { <label>Nueva tarifa<input class="input" name="rate" inputmode="decimal" required></label> }
+              @if (action() === 'scope') { <label>Nombre de tarea nueva<input class="input" name="title" required></label> }
+              @if (['scope','duration'].includes(action())) { <label>Duración propuesta<input class="input" name="duration" required></label> }
+              @if (action() === 'resource') { <label>Dedicación o cantidad (0 para retirar)<input class="input" name="quantity" type="number" step="any" min="0" required></label> }
+              @if (action() === 'dependency') {
+                <label>Enlace que se sustituye<select class="input" name="edge">
+                  <option value="">Añadir enlace</option>@for (edge of activePlan.dependencies; track edge.id) {
+                    <option [value]="edge.id">{{ label(edge.predecessorId) }} → {{ label(edge.successorId) }} · {{ edge.type }}</option>
+                  }
+                </select></label>
+                <label>Predecesora del escenario<select class="input" name="predecessor" required>
+                  <option value="">Elige una tarea</option>@for (item of leaves(); track item.id) { <option [value]="item.id">{{ item.title }}</option> }
+                </select></label>
+                <label>Relación<select class="input" name="relation"><option value="FS">Fin a inicio</option><option value="SS">Inicio a inicio</option><option value="FF">Fin a fin</option><option value="SF">Inicio a fin</option></select></label>
+                <label>Desfase<input class="input narrow" name="lag" placeholder="p. ej. 30 min"></label>
+              }
+              <button class="btn btn-primary" type="submit" [disabled]="busy()">Previsualizar acontecimiento</button>
+            </form>
+            @if (simulation(); as preview) {
+              <div class="management-alert" aria-label="Vista previa del acontecimiento">
+                <p>Fin actual {{ shownDate(scenarioSummary()?.finish) }} · Fin propuesto {{ shownDate(proposedSummary()?.finish) }}</p>
+                <p>Coste previsto {{ money(scenarioSummary()?.estimated) }} → {{ money(proposedSummary()?.estimated) }}</p>
+                <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="accept(preview, 'simulation')">Aplicar acontecimiento</button>
+                <button class="btn" type="button" (click)="simulation.set(null)">Cancelar acontecimiento</button>
+              </div>
+            }
+            <details><summary>Acontecimientos ({{ scenario.events.length }})</summary>
+              <ul>@for (event of scenario.events.slice(-pageSize); track event.id) { <li>{{ shownDate(event.at) }} · {{ event.description }}</li> }</ul>
+            </details>
+          </section>
+        }
+        <section class="card">
+          <h2>Comparar resultados</h2>
+          @for (item of otherScenarios(); track item.id) {
+            <label class="check"><input type="checkbox" [checked]="compared().includes(item.id)"
+              [disabled]="compared().length >= 3 && !compared().includes(item.id)" (change)="compare(item.id, $event)"> {{ item.name }}</label>
+          }
+          <div class="scrollable"><table class="data-table">
+            <thead><tr><th>Referencia</th><th>Fin</th><th>Duración</th><th>Coste previsto</th><th>Gasto registrado</th><th>Trabajo pendiente</th><th>Sobrecarga</th><th>Riesgos / incidencias</th></tr></thead>
+            <tbody>
+              @if (values.scenario?.origin?.summary; as original) {
+                <tr><th scope="row">Origen capturado</th><td>{{ dateInZone(original.finish, original.timeZone) }}</td><td>{{ duration(original.finish === null ? null : original.finish - original.start) }}</td>
+                  <td>{{ money(original.estimated, original.currency) }}</td><td>{{ money(original.actual, original.currency) }}</td><td>{{ duration(original.pendingWork) }}</td>
+                  <td>{{ duration(original.excessMinutes) }}</td><td>{{ original.risks }} / {{ original.issues }}</td></tr>
+              }
+              @if (scenarioSummary(); as summary) {
+                <tr><th scope="row">Escenario actual</th><td>{{ shownDate(summary.finish) }}</td><td>{{ duration(summary.finish === null ? null : summary.finish - summary.start) }}</td>
+                  <td>{{ money(summary.estimated) }}</td><td>{{ money(summary.actual) }}</td><td>{{ duration(summary.pendingWork) }}</td>
+                  <td>{{ duration(summary.excessMinutes) }}</td><td>{{ summary.risks }} / {{ summary.issues }}</td></tr>
+              }
+              @for (row of comparisons(); track $index) {
+                <tr><th scope="row">{{ row.name }}</th><td>{{ dateInZone(row.summary.finish, row.zone) }}</td><td>{{ duration(row.summary.finish === null ? null : row.summary.finish - row.summary.start) }}</td>
+                  <td>{{ money(row.summary.estimated, row.summary.currency) }}</td><td>{{ money(row.summary.actual, row.summary.currency) }}</td><td>{{ duration(row.summary.pendingWork) }}</td>
+                  <td>{{ duration(row.summary.excessMinutes) }}</td><td>{{ row.summary.risks }} / {{ row.summary.issues }}</td></tr>
+              }
+            </tbody>
+          </table></div>
+          @if (scenarioSummary(); as summary) {
+            <details><summary>Hitos del escenario</summary>
+              @if (milestoneDifferences().length) {
+                <p>Cambios respecto a la referencia</p>
+                <ul>@for (item of milestoneDifferences().slice(0, pageSize); track item.key) {
+                  <li>{{ item.name }} · {{ shownDate(item.from) }} → {{ shownDate(item.to) }}</li>
+                }</ul>
+              }
+              <ul>@for (milestone of summary.milestones.slice(0, pageSize); track milestone.taskId) {
+                <li>{{ milestone.name }} · {{ shownDate(milestone.at) }}</li>
+              }</ul>
+            </details>
+          }
+        </section>
+      }
+    } @else {
+      <section class="card">
+        <h2>Activar gestión del proyecto</h2>
+        <p>Elige la moneda de los registros y la fecha inicial de seguimiento. El proyecto conserva su cronograma.</p>
+        <form class="fields" (submit)="activate($event)">
+          <label>Moneda del proyecto<input class="input narrow" name="currency" maxlength="3" value="EUR" required></label>
+          <label>Fecha inicial de estado<input class="input" name="status" type="datetime-local" [value]="date(activePlan.start)" required></label>
+          <button class="btn btn-primary" [disabled]="busy()" type="submit">Activar gestión</button>
+        </form>
+      </section>
+    }
+  } @else {
+    <section class="card">
+      <h1 class="page-title">Seguimiento</h1>
+      <p>Abre un proyecto por minutos para registrar su ejecución.</p>
+      <a class="btn" routerLink="/workspaces">Abrir proyectos</a>
+    </section>
+  }
+</div>

@@ -1,0 +1,1375 @@
+<div class="container page-shell minute-page">
+  @if (error() && error() !== store.saveError()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
+  @if (infoBanner(); as note) { <p class="notice notice-info" role="status">{{ note }}</p> }
+
+  @if (creating() || (!plan() && !store.activeProject())) {
+    <section class="card">
+      <h1 class="page-title">Nuevo plan por horas</h1>
+      <p>Elige la dirección, la fecha y la zona horaria. Podrás ajustar jornadas y descansos en Calendarios y recursos.</p>
+      <form class="fields" (submit)="makeProject($event)">
+        <label>Nombre del proyecto<input class="input" name="name" maxlength="200" required></label>
+        <label>Programar desde<select class="input" name="direction" #newDirection (change)="directionPreview.set(null)">
+          <option value="forward">Inicio</option><option value="backward">Fin</option>
+        </select></label>
+        @if (newDirection.value === 'backward') {
+          <label>Fin objetivo<input class="input" name="target" type="datetime-local" required></label>
+        }
+        <label [hidden]="newDirection.value === 'backward'">Inicio del proyecto<input class="input" name="start" type="datetime-local" [value]="today + 'T08:00'" required></label>
+        <label>Zona horaria<input class="input" name="zone" value="Europe/Madrid" required></label>
+        <button class="btn btn-primary" type="submit" [disabled]="busy()">Crear plan por horas</button>
+      </form>
+    </section>
+  } @else if (plan(); as active) {
+    @let result = schedule()!;
+    @let selCount = effectiveSelectionIds().length;
+    <header class="plan-header">
+      <div>
+        <h1 class="page-title">{{ store.activeProject()?.name }}</h1>
+        <p class="plan-meta">{{ active.tasks.length }} {{ active.tasks.length === 1 ? 'tarea' : 'tareas' }} ·
+          @if (active.backward && !result.span) { {{ result.valid ? 'Sin tareas programadas' : 'Sin fechas viables' }} }
+          @else { {{ shownDate(result.start) }} → {{ shownDate(result.finish) }} }
+          · {{ active.timeZone }}
+          @if (selCount > 1 || hiddenSelectionCount() > 0) {
+            <span>· <strong>{{ selCount }} seleccionadas</strong></span>
+            @if (hiddenSelectionCount() > 0) {
+              <span class="scope-pill">({{ selectionScope().visibleIds.length }} visibles · {{ hiddenSelectionCount() }} ocultas)</span>
+              <button type="button" class="link-btn scope-action" (click)="selectVisibleOnly()">Solo visibles</button>
+              <button type="button" class="link-btn scope-action" (click)="clearSelection()">Limpiar</button>
+            }
+          }
+        </p>
+      </div>
+      <div class="toolbar">
+        <div class="toolbar" role="group" aria-label="Nivel de interfaz del plan">
+          <button class="btn btn-sm" type="button" [attr.aria-pressed]="store.interfaceLevel() === 'simple'" (click)="store.setInterfaceLevel('simple')">Sencillo</button>
+          <button class="btn btn-sm" type="button" [attr.aria-pressed]="store.interfaceLevel() === 'professional'" (click)="store.setInterfaceLevel('professional')">Profesional</button>
+        </div>
+        <button class="btn" type="button" [attr.aria-pressed]="pane() === 'tasks'" (click)="pane.set('tasks')">Cronograma</button>
+        <button class="btn" type="button" [attr.aria-pressed]="pane() === 'settings'" (click)="pane.set('settings')">Calendarios y recursos</button>
+        <button type="button" class="btn" [attr.aria-expanded]="recurrenceOpen()" (click)="recurrenceOpen.set(!recurrenceOpen())">Recurrencias</button>
+        <a class="btn" routerLink="/importar">Importar documentos</a>
+        <a class="btn" routerLink="/gestion">Seguimiento del plan</a>
+        <a class="btn" routerLink="/reports">Informes y exportar</a>
+        <button class="btn" type="button" (click)="exportJson()">Exportar JSON</button>
+      </div>
+    </header>
+
+    @if (recurrenceOpen()) {
+      <app-recurrence [project]="store.activeProject()!" [busy]="busy()" [selected]="store.selectedTaskId()"
+        (apply)="commitSeries($event)" (close)="recurrenceOpen.set(false)" />
+    }
+    @for (projectId of [store.activeProjectId()]; track projectId) {
+      <details class="direction-panel" (toggle)="directionPreview.set(null)">
+        <summary>Dirección del plan · {{ active.backward ? 'Desde el fin · objetivo ' + shownDate(active.backward.finishBy) : 'Desde el inicio' }}</summary>
+        <form class="fields" (submit)="previewDirection($event)" (input)="directionPreview.set(null)" (change)="directionPreview.set(null)">
+          <label>Programar desde<select class="input" name="direction" #direction [value]="active.backward ? 'backward' : 'forward'">
+            <option value="forward">Inicio</option><option value="backward">Fin</option>
+          </select></label>
+          <label>{{ direction.value === 'backward' ? 'Inicio de referencia' : 'Inicio del plan' }}
+            <input class="input" type="datetime-local" name="origin" required [value]="clock().localText(active.start)">
+          </label>
+          @if (direction.value === 'backward') {
+            <label>Fin objetivo<input class="input" type="datetime-local" required name="target" [value]="clock().localText(active.backward?.finishBy ?? result.finish)"></label>
+            <label class="check"><input type="checkbox" name="release" [checked]="active.backward?.useStart ?? false"> Exigir inicio mínimo de referencia</label>
+          }
+          @if ((direction.value === 'backward') !== !!active.backward) {
+            <label class="check"><input type="checkbox" name="adapt" checked> {{ active.backward ? 'Pasar ALAP a ASAP' : 'Pasar ASAP a ALAP' }} en hojas automáticas</label>
+          }
+          <label class="check"><input type="checkbox" name="later"> Usar segunda hora repetida en fechas nuevas</label>
+          <button type="submit" class="btn btn-sm" [disabled]="busy()">Previsualizar dirección</button>
+        </form>
+        <p>ASAP busca la primera fecha posible y necesita un mínimo. ALAP usa la última admisible. Se conservan las fechas manuales, demoras aprobadas y líneas base.</p>
+        @if (directionPreview(); as pv) {
+          <div aria-live="polite">
+            <strong>{{ pv.schedule.valid ? 'Plan viable' : 'Cambio bloqueado' }} · {{ pv.changes.length }} {{ pv.changes.length === 1 ? 'tarea afectada' : 'tareas afectadas' }}</strong>
+            @if (pv.schedule.span; as span) { <p>{{ shownDate(span.start) }} → {{ shownDate(span.end) }}</p> }
+            @if ((pv.schedule.targetVariance ?? 0) > 0) { <p>El primer fin posible supera el objetivo en {{ pv.schedule.targetVariance }} minutos de reloj.</p> }
+            @if (pv.base.management) { <p>Coste previsto {{ pv.costs }}. Los registros reales, previsiones guardadas y bases históricas se conservan.</p> }
+            <ul class="direction-list">
+              @for (c of pv.schedule.conflicts; track $index) {
+                <li>{{ taskTitleById().get(c.taskIds[0]) ?? 'Plan' }} · {{ c.message }}</li>
+              }
+              @for (change of pv.changes; track $index) { <li>{{ change }}</li> }
+            </ul>
+          </div>
+          <div class="toolbar">
+            <button class="btn btn-primary" type="button" [disabled]="busy() || !pv.schedule.valid" (click)="confirmDirection()">Confirmar dirección</button>
+            <button class="btn" type="button" (click)="directionPreview.set(null)">Cancelar cambio</button>
+          </div>
+        }
+      </details>
+    }
+    @if (pane() === 'settings') {
+      <app-professional-settings [plan]="active" [disabled]="busy()" (planChange)="savePlan($event)" (inputError)="error.set($event)" />
+    } @else {
+      <section class="card scheduler" aria-label="Tabla y cronograma">
+        <div class="scheduler-controls">
+          <div class="toolbar">
+            <label>Filtrar tareas<input class="input" type="search" [value]="filter()" (input)="filter.set(value($event)); listChange(grid)"></label>
+            <label>Escala
+              <select class="input" aria-label="Escala" [value]="preference().zoom" (change)="changeZoom($event)">
+                <option value="hour">Horaria</option><option value="day">Diaria</option><option value="week">Semanal</option><option value="month">Mensual</option>
+              </select>
+            </label>
+            <button type="button" class="btn btn-sm" aria-label="Retroceder en el cronograma" (click)="pan(-1)">←</button>
+            <button type="button" class="btn btn-sm" aria-label="Avanzar en el cronograma" (click)="pan(1)">→</button>
+            <button type="button" class="btn btn-sm" [disabled]="!selected()" (click)="focusTask()">Ir a la tarea</button>
+            <button type="button" class="btn btn-sm" (click)="fitProject()">Ajustar</button>
+            @if (store.interfaceLevel() === 'professional') {
+              <div class="toolbar-sep" aria-hidden="true"></div>
+              <button type="button" class="btn btn-sm" [disabled]="busy() || !canUndo()" [title]="undoLabel() ? 'Deshacer: ' + undoLabel() : 'Nada que deshacer (Ctrl+Z)'" (click)="undo()">↶ Deshacer</button>
+              <button type="button" class="btn btn-sm" [disabled]="busy() || !canRedo()" [title]="redoLabel() ? 'Rehacer: ' + redoLabel() : 'Nada que rehacer (Ctrl+Y)'" (click)="redo()">↷ Rehacer</button>
+            }
+          </div>
+          @if (store.interfaceLevel() === 'professional') {
+            <div class="toolbar advanced">
+              <div class="toolbar" role="group" aria-label="Acciones de jerarquía y lote">
+                <button type="button" class="btn btn-sm" [disabled]="busy() || !selCount" title="Duplicar (Ctrl+D)" (click)="duplicateSelected()">Duplicar</button>
+                <button type="button" class="btn btn-sm" [disabled]="busy() || !selected()" title="Subir entre hermanas (Alt+↑)" (click)="moveSelected('up')">↑ Subir</button>
+                <button type="button" class="btn btn-sm" [disabled]="busy() || !selected()" title="Bajar entre hermanas (Alt+↓)" (click)="moveSelected('down')">↓ Bajar</button>
+                <button type="button" class="btn btn-sm" [disabled]="busy() || !selCount" title="Aumentar sangría (Alt+→)" (click)="indentSelected()">→| Sangrar</button>
+                <button type="button" class="btn btn-sm" [disabled]="busy() || !selCount" title="Reducir sangría (Alt+←)" (click)="outdentSelected()">|← Sacar</button>
+                <button type="button" class="btn btn-sm" [disabled]="busy() || !selCount" (click)="bulkOpen.set(!bulkOpen()); pasteOpen.set(false)">Editar lote ({{ selCount }})</button>
+                <button type="button" class="btn btn-sm" [disabled]="busy()" (click)="pasteOpen.set(!pasteOpen()); bulkOpen.set(false)">Pegar TSV</button>
+                <button type="button" class="btn btn-sm btn-danger" [disabled]="busy() || !selCount" title="Retirar seleccionadas (Supr)" (click)="deleteSelected()">Eliminar</button>
+              </div>
+              <label>Ajuste<select class="input" aria-label="Ajuste temporal" [value]="preference().snapMinutes" (change)="changeSnap($event)">
+                @for (opt of snapOptions; track opt.value) { <option [value]="opt.value">{{ opt.label }}</option> }
+              </select></label>
+              <label>Ordenar<select class="input" [value]="sort()" (change)="sort.set(value($event)); listChange(grid)">
+                <option value="plan">Jerarquía del plan</option><option value="title">Nombre</option><option value="start">Inicio</option>
+              </select></label>
+              <label class="check"><input type="checkbox" [checked]="group()" (change)="group.set(!group()); listChange(grid)"> Agrupar por responsable</label>
+              <details class="columns"><summary>Columnas ({{ displayColumns().length }})</summary>
+                <div class="columns-menu">
+                  @for (column of allColumns; track column) {
+                    <label class="check"><input type="checkbox" [checked]="preference().columns.includes(column)" (change)="toggleColumn(column)"> {{ columnLabels[column] }}</label>
+                  }
+                  <div class="toolbar width-presets">
+                    <span>Ancho:</span>
+                    <button type="button" class="btn btn-sm" (click)="setColumnWidthPreset(96)">S</button>
+                    <button type="button" class="btn btn-sm" (click)="setColumnWidthPreset(122)">M</button>
+                    <button type="button" class="btn btn-sm" (click)="setColumnWidthPreset(164)">L</button>
+                  </div>
+                </div>
+              </details>
+              <details class="columns"><summary>Vista</summary>
+                <div class="columns-menu">
+                  <label class="check"><input type="checkbox" [checked]="filterCritical()" (change)="filterCritical.set(!filterCritical()); listChange(grid)"> Solo críticas</label>
+                  <label class="check"><input type="checkbox" [checked]="filterConflict()" (change)="filterConflict.set(!filterConflict()); listChange(grid)"> Solo conflictos</label>
+                  <label class="check"><input type="checkbox" [checked]="filterManual()" (change)="filterManual.set(!filterManual()); listChange(grid)"> Solo manuales</label>
+                  <label class="check"><input type="checkbox" [checked]="preference().showDependencies" (change)="togglePref('showDependencies')"> Dependencias</label>
+                  <label class="check"><input type="checkbox" [checked]="preference().showCritical" (change)="togglePref('showCritical')"> Ruta crítica</label>
+                  <label class="check"><input type="checkbox" [checked]="preference().showNonWorking" (change)="togglePref('showNonWorking')"> Días no laborables</label>
+                  <label class="check"><input type="checkbox" [checked]="preference().showToday" (change)="togglePref('showToday')"> Marcador hoy</label>
+                </div>
+              </details>
+              <label>Fecha de referencia<input class="input" type="date" [value]="date(reference()).slice(0, 10)" (change)="setReference($event)"></label>
+              <button type="button" class="btn btn-sm" [disabled]="busy() || !result.valid || !active.tasks.length" (click)="captureBaseline()">Capturar línea base</button>
+            </div>
+          }
+        </div>
+
+        @if (selectedEdge(); as edge) {
+          <form class="edge-bar" (submit)="updateEdge(edge, $event)" aria-label="Editar enlace seleccionado">
+            <strong>Enlace seleccionado:</strong>
+            <span>{{ taskById().get(edge.predecessorId)?.title }} → {{ taskById().get(edge.successorId)?.title }}</span>
+            <select class="input" name="type" aria-label="Tipo de enlace" [value]="edge.type">
+              @for (type of dependencyTypes; track type.value) { <option [value]="type.value" [selected]="type.value === edge.type">{{ type.value }}</option> }
+            </select>
+            <input class="input number" name="lag" aria-label="Desfase del enlace" title="El % se convierte a minutos fijos de la predecesora" [value]="edge.lag + ' min'">
+            <select class="input" name="basis" aria-label="Base del enlace" [value]="edge.basis">
+              <option value="working" [selected]="edge.basis === 'working'">Laborable</option>
+              <option value="elapsed" [selected]="edge.basis === 'elapsed'">Transcurrida</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary" [disabled]="busy()">Guardar enlace</button>
+            <button type="button" class="btn btn-sm" (click)="focusTask(edge.predecessorId)">Ver predecesora</button>
+            <button type="button" class="btn btn-sm" (click)="focusTask(edge.successorId)">Ver sucesora</button>
+            <button type="button" class="btn btn-sm btn-danger" [disabled]="busy()" (click)="unlink(edge.id)">Quitar enlace</button>
+          </form>
+        }
+
+        @if (pendingTemporal(); as pt) {
+          @let ev = pt.evaluation;
+          <section class="subdrawer confirm-drawer" role="region" aria-label="Confirmar cambio temporal">
+            <div class="plan-header">
+              <strong>Confirmar cambio temporal · {{ ev.label }}</strong>
+            </div>
+            <p class="confirm-line">
+              Solicitado: {{ shownDate(ev.requested.start) }} → {{ shownDate(ev.requested.end) }} ({{ duration(ev.requested.durationMinutes) }})
+              @if (ev.feasible; as feas) {
+                @if (feas.start !== ev.requested.start || feas.end !== ev.requested.end) {
+                  · <strong>Factible: {{ shownDate(feas.start) }} → {{ shownDate(feas.end) }} ({{ duration(feas.durationMinutes) }})</strong>
+                }
+              }
+            </p>
+            @if (ev.constraintChange; as cc) {
+              <p class="confirm-line">Restricción: <code>{{ cc.previous.kind }}</code> → <code>{{ cc.proposed.kind }}</code></p>
+            }
+            @if (ev.resourceSideEffects.length) {
+              <ul class="confirm-list">
+                @for (eff of ev.resourceSideEffects; track eff.resourceId) {
+                  <li>{{ eff.resourceName }}: {{ eff.previousAmount.toFixed(1) }} % → {{ eff.proposedAmount.toFixed(1) }} %</li>
+                }
+              </ul>
+            }
+            <ul class="confirm-list">
+              @for (reason of ev.confirmationReasons; track reason) { <li>{{ reason }}</li> }
+              @for (warn of ev.warnings; track warn) { <li>{{ warn }}</li> }
+            </ul>
+            <div class="toolbar">
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="busy()" (click)="confirmPendingTemporal()">Confirmar cambio</button>
+              <button type="button" class="btn btn-sm" (click)="cancelPendingTemporal()">Cancelar</button>
+            </div>
+          </section>
+        }
+
+        @if (pendingScopeAction(); as psa) {
+          <section class="subdrawer confirm-drawer" role="region" aria-label="Alcance de la selección">
+            <div class="plan-header">
+              <strong>{{ psa.label }} · la selección incluye tareas ocultas</strong>
+            </div>
+            <p class="confirm-line">
+              Total seleccionadas: <strong>{{ psa.scope.totalIds.length }}</strong> ·
+              Visibles: <strong>{{ psa.scope.visibleIds.length }}</strong> ·
+              Ocultas por filtro: <strong>{{ psa.scope.hiddenByFilterIds.length }}</strong> ·
+              Ocultas por contracción: <strong>{{ psa.scope.hiddenByCollapseIds.length }}</strong>
+              @if (psa.scope.outsideVirtualWindowIds.length) {
+                · (Fuera de ventana de desplazamiento: {{ psa.scope.outsideVirtualWindowIds.length }})
+              }
+            </p>
+            <div class="toolbar">
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="busy() || !psa.scope.visibleIds.length" (click)="runPendingScope('visible')">Aplicar solo a visibles ({{ psa.scope.visibleIds.length }})</button>
+              <button type="button" class="btn btn-sm" [disabled]="busy()" (click)="runPendingScope('all')">Incluir ocultas ({{ psa.scope.totalIds.length }})</button>
+              <button type="button" class="btn btn-sm" (click)="pendingScopeAction.set(null)">Cancelar</button>
+            </div>
+          </section>
+        }
+
+        @if (pendingDuplicate(); as pd) {
+          <section class="subdrawer confirm-drawer" role="region" aria-label="Duplicación de tarea resumen">
+            <div class="plan-header">
+              <strong>Duplicar {{ pd.summaryCount }} tarea(s) resumen con subtareas</strong>
+            </div>
+            <p class="confirm-line">Elige si deseas duplicar también toda la jerarquía interna ({{ pd.expandedCount }} tareas en total) o solo la cabecera como tarea independiente (no se creará un hito).</p>
+            <div class="toolbar">
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="busy()" (click)="confirmDuplicate(true)">Duplicar con subtareas ({{ pd.expandedCount }})</button>
+              <button type="button" class="btn btn-sm" [disabled]="busy()" (click)="confirmDuplicate(false)">Solo cabecera sin subtareas</button>
+              <button type="button" class="btn btn-sm" (click)="pendingDuplicate.set(null)">Cancelar</button>
+            </div>
+          </section>
+        }
+
+        @if (bulkOpen() && store.interfaceLevel() === 'professional') {
+          <form class="subdrawer" (submit)="applyBulkEdit($event)" aria-label="Edición en bloque">
+            <div class="plan-header">
+              <strong>Editar {{ selCount }} tarea(s) en bloque (1 operación reversible)
+                @if (hiddenSelectionCount() > 0) {
+                  <span class="scope-pill">· {{ selectionScope().visibleIds.length }} visibles, {{ hiddenSelectionCount() }} ocultas</span>
+                }
+              </strong>
+              <button type="button" class="btn btn-sm" (click)="bulkOpen.set(false)">Cerrar lote</button>
+            </div>
+            <div class="fields">
+              <label class="check"><input type="checkbox" name="applyOwner"> Cambiar responsable</label>
+              <label>Responsable<input class="input" name="owner" maxlength="200" placeholder="Dejar vacío para limpiar"></label>
+              <label>Prioridad (0–100)<input class="input number" name="priority" type="number" min="0" max="100" placeholder="Sin cambio"></label>
+              <label>Duración (hojas)<input class="input" name="duration" placeholder="p. ej. 4 h"></label>
+              <label>Base temporal<select class="input" name="basis"><option value="">Sin cambio</option><option value="working">Laborable</option><option value="elapsed">Transcurrida</option></select></label>
+              <label>Tipo<select class="input" name="type"><option value="">Sin cambio</option><option value="fixed-duration">Duración fija</option><option value="fixed-work">Trabajo fijo</option><option value="fixed-units">Unidades fijas</option></select></label>
+              <label>Restricción<select class="input" name="constraintKind"><option value="">Sin cambio</option><option value="ASAP">ASAP</option><option value="ALAP">ALAP</option></select></label>
+              @if (active.resources.length) {
+                <label>Añadir recurso<select class="input" name="addResource"><option value="">Ninguno</option>@for (r of active.resources; track r.id) { <option [value]="r.id">{{ r.name }}</option> }</select></label>
+                <label>% o cantidad<input class="input number" name="addAmount" type="number" step="any" min="0.000001" value="100"></label>
+                <label>Retirar recurso<select class="input" name="removeResource"><option value="">Ninguno</option>@for (r of active.resources; track r.id) { <option [value]="r.id">{{ r.name }}</option> }</select></label>
+              }
+              <label class="check"><input type="checkbox" name="clearLevel"> Quitar nivelación</label>
+              <button type="submit" class="btn btn-primary btn-sm" [disabled]="busy()">Aplicar al lote</button>
+            </div>
+          </form>
+        }
+
+        @if (pasteOpen() && store.interfaceLevel() === 'professional') {
+          <section class="subdrawer" aria-label="Pegar filas tabulares">
+            <div class="plan-header">
+              <strong>Pegar desde Excel / Sheets (Código · Nombre · Duración · Predecesoras · Tipo · Base · Responsable)</strong>
+              <button type="button" class="btn btn-sm" (click)="pasteOpen.set(false)">Cerrar</button>
+            </div>
+            <textarea class="input paste-area" rows="4" [value]="pasteText()" (input)="pasteText.set(value($event))" placeholder="A1&#9;Replanteo&#9;4 h&#9;&#9;FS&#9;working&#9;Ana&#10;A2&#9;Excavación&#9;2 d&#9;A1&#9;FS&#9;working&#9;Luis"></textarea>
+            <div class="toolbar">
+              <label class="check"><input type="checkbox" [checked]="pasteUnderSelected()" (change)="pasteUnderSelected.set(!pasteUnderSelected())"> Insertar como subtareas de la seleccionada</label>
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="busy() || !pastePreview() || pastePreview()!.hasErrors" (click)="applyPaste()">Insertar filas ({{ pastePreview()?.rows?.length ?? 0 }})</button>
+            </div>
+            @if (pastePreview(); as pv) {
+              <div class="paste-table">
+                <table>
+                  <thead><tr><th>#</th><th>Código</th><th>Nombre</th><th>Duración</th><th>Pred.</th><th>Estado</th></tr></thead>
+                  <tbody>
+                    @for (r of pv.rows.slice(0, 20); track r.rowNum) {
+                      <tr [class.row-err]="r.errors.length > 0">
+                        <td>{{ r.rowNum }}</td><td>{{ r.code || '—' }}</td><td>{{ r.title || '—' }}</td><td>{{ r.duration === null ? '—' : duration(r.duration) }}</td><td>{{ r.predecessorsRaw || '—' }}</td>
+                        <td>{{ r.errors.length ? r.errors.join(' ') : (r.notes.length ? 'OK · ' + r.notes.join(' ') : 'OK') }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        }
+
+        <div #grid class="plan-grid" role="grid" tabindex="0" aria-label="Cronograma desplazable" aria-multiselectable="true"
+             [attr.aria-rowcount]="order().length + 1"
+             [attr.aria-colcount]="2 + displayColumns().length"
+             (scroll)="scroll($event)" (keydown)="onGridKeydown($event)"
+             [style.--timeline]="timelineWidth() + 'px'"
+             [style.--tick]="rhythm + 'px'"
+             [style.--split]="leftPaneWidth() + 'px'"
+             [style.--colw]="dataColWidth() + 'px'">
+          <div class="rowgroup-wrap" role="rowgroup">
+            <div class="plan-row plan-grid-header" role="row" [attr.aria-rowindex]="1">
+              <div class="frozen" role="columnheader">
+                <span>Tarea</span>
+                <span class="split-handle" role="separator" aria-orientation="vertical" aria-label="Redimensionar panel de tareas" tabindex="0"
+                      (pointerdown)="startSplitResize($event)"
+                      (keydown.arrowLeft)="nudgeSplitPane(-16)" (keydown.arrowRight)="nudgeSplitPane(16)"></span>
+              </div>
+              @for (column of displayColumns(); track column) { <div class="data-cell" role="columnheader">{{ columnLabels[column] }}</div> }
+              <div class="ticks" role="columnheader" aria-label="Escala temporal">
+                @for (tick of ticks(); track $index) { <span>{{ tick }}</span> }
+              </div>
+            </div>
+          </div>
+
+          <div aria-hidden="true" [style.height.px]="windowStart() * rowHeight"></div>
+          <div class="gantt-rows-host" role="rowgroup" [style.min-height.px]="visible().length * rowHeight">
+            @if (visible().length && (visibleArrows().length || linkDrag())) {
+              <svg class="dep-overlay" [style.left.px]="leftAreaWidth()" [attr.width]="timelineWidth()" [attr.height]="visible().length * rowHeight" aria-hidden="true">
+                <defs>
+                  <marker id="ch-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 7 4 L 0 7 z" fill="#5e5548"/></marker>
+                  <marker id="ch-arr-crit" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 7 4 L 0 7 z" fill="#9c3e44"/></marker>
+                  <marker id="ch-arr-sel" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 7 4 L 0 7 z" fill="#0c4275"/></marker>
+                </defs>
+                @for (a of visibleArrows(); track a.id) {
+                  <path class="dep-hit" [attr.d]="a.path" (click)="selectEdge(a.id, $event)"><title>{{ a.title }}</title></path>
+                  <path class="dep-line" [class.dep-crit]="a.critical && preference().showCritical" [class.dep-hl]="a.highlighted" [class.dep-sel]="a.selected"
+                        [attr.d]="a.path"
+                        [attr.marker-end]="a.selected ? 'url(#ch-arr-sel)' : a.critical && preference().showCritical ? 'url(#ch-arr-crit)' : 'url(#ch-arr)'" />
+                }
+                @if (linkDrag(); as ld) {
+                  <line class="dep-draft" [attr.x1]="ld.x1" [attr.y1]="ld.y1" [attr.x2]="ld.x2" [attr.y2]="ld.y2" marker-end="url(#ch-arr-sel)" />
+                }
+              </svg>
+            }
+
+            @for (row of visible(); track row.task.id) {
+              @let task = row.task;
+              @let recurrence = recurrenceLabel(task);
+              @let timing = result.byTask.get(task.id);
+              @let hasConflict = issueIds().has(task.id) || conflicted().has(task.id);
+              @let isRowSelected = selected()?.id === task.id || selectedSet().has(task.id);
+              @let offLinks = offWindowLinks().get(task.id);
+              <div class="plan-row task-row" role="row" [attr.aria-selected]="isRowSelected"
+                   [attr.aria-rowindex]="windowStart() + $index + 2"
+                   [attr.aria-level]="row.depth + 1"
+                   [attr.aria-expanded]="row.hasChildren ? !row.collapsed : null"
+                   [class.chosen]="isRowSelected" [class.summary-task]="row.hasChildren" [attr.data-task-id]="task.id">
+                <div class="frozen task-cell" role="gridcell" [style.padding-left.px]="4 + 12 * (row.depth > 7 ? 7 : row.depth)">
+                  @if (row.hasChildren) {
+                    <button class="collapse-btn" type="button" [attr.aria-label]="(row.collapsed ? 'Expandir ' : 'Contraer ') + task.title"
+                            [attr.aria-expanded]="!row.collapsed" (click)="toggleCollapse(task.id)">{{ row.collapsed ? '▸' : '▾' }}</button>
+                  }
+                  <button class="row-select" type="button" [attr.aria-label]="'Seleccionar ' + task.title"
+                          [attr.aria-pressed]="selected()?.id === task.id" (click)="select(task.id, $event)">
+                    {{ hasConflict ? '⚠' : row.hasChildren ? '◆' : '›' }}
+                  </button>
+                  @if (recurrence) {
+                    <button class="series-tag" type="button" [title]="recurrence" [attr.aria-label]="'Editar recurrencia ' + recurrence"
+                      (click)="select(task.id); recurrenceOpen.set(true); gotoSeries()">{{row.hasChildren ? '↻ ' + seriesCounts().get(task.id) : recurrence[0]}}</button>
+                  }
+                  <input class="inline-title" [attr.aria-label]="'Nombre de tarea: ' + task.title" maxlength="500" [value]="task.title"
+                         [disabled]="busy()" (focus)="selected()?.id !== task.id && select(task.id)" (change)="inlineTitle(task.id, $event)">
+                  @if (offLinks) {
+                    <span class="offlink-badge" [title]="'Enlaces fuera de vista: ' + offLinks.pred + ' predecesora(s), ' + offLinks.succ + ' sucesora(s)'">↦{{ offLinks.pred + offLinks.succ }}</span>
+                  }
+                  @if (row.group) { <span class="group-label" [title]="row.group">{{ row.group }}</span> }
+                </div>
+                @for (column of displayColumns(); track column) {
+                  <div class="data-cell" role="gridcell">
+                    @if (column === 'owner' || column === 'code' || (column === 'duration' && !row.hasChildren)) {
+                      <input class="cell-input" [attr.aria-label]="columnLabels[column] + ' de ' + task.title" [value]="column === 'duration' ? task.duration + ' min' : columnValue(task, column)"
+                             [disabled]="busy()" (change)="inlineCell(task, column, $event)">
+                    } @else {
+                      <span>{{ columnValue(task, column) }}</span>
+                    }
+                  </div>
+                }
+                <div class="track" role="gridcell">
+                  @for (band of nonWorkingBands(); track $index) {
+                    <span class="nw-band" aria-hidden="true" [style.left.px]="band.left" [style.width.px]="band.width"></span>
+                  }
+                  @if (preference().showToday && x(todayMinute()) >= 0 && x(todayMinute()) <= timelineWidth()) {
+                    <span class="today-line" aria-hidden="true" [style.left.px]="x(todayMinute())" title="Hoy"></span>
+                  }
+                  @if (management()?.statusAt; as sAt) {
+                    @if (x(sAt) >= 0 && x(sAt) <= timelineWidth()) {
+                      <span class="status-line" aria-hidden="true" [style.left.px]="x(sAt)" title="Fecha de estado"></span>
+                    }
+                  }
+                  @if (x(reference()) >= 0 && x(reference()) <= timelineWidth()) {
+                    <span class="reference" aria-hidden="true" [style.left.px]="x(reference())"></span>
+                  }
+                  @if (baseline().get(task.id); as saved) {
+                    @if (x(saved.end) >= 0 && x(saved.start) < timelineWidth()) {
+                      <span class="baseline" [style.left.px]="x(saved.start)" [style.width.px]="x(saved.end) - x(saved.start)"
+                            [title]="'Línea base: ' + shownDate(saved.start) + ' a ' + shownDate(saved.end)"></span>
+                    }
+                  }
+                  @if (timing && x(timing.end) >= 0 && x(timing.start) < timelineWidth()) {
+                    @if (!row.hasChildren && timing.pauses?.length && timing.segments.length > 0) {
+                      <div class="bar-split"
+                           role="group"
+                           [style.left.px]="x(timing.start)"
+                           [style.width.px]="Math.max(12, x(timing.end) - x(timing.start))"
+                           [attr.aria-label]="task.title + ' dividida en ' + timing.segments.length + ' tramos y ' + (timing.pauses?.length ?? 0) + ' pausas explícitas'">
+                        @for (seg of timing.segments; track seg.start; let i = $index) {
+                          <button type="button" class="bar bar-seg"
+                            [class.critical]="timing.critical && preference().showCritical"
+                            [class.manual-bar]="task.manual !== null"
+                            [class.conflict-bar]="hasConflict"
+                            [attr.data-link-task-id]="i === 0 ? task.id : null"
+                            [attr.data-link-side]="i === 0 ? 'start' : null"
+                            [style.left.px]="x(seg.start) - x(timing.start)"
+                            [style.width.px]="Math.max(5, x(seg.end) - x(seg.start))"
+                            [attr.aria-label]="task.title + ' tramo ' + (i + 1) + ': ' + shownDate(seg.start) + ' a ' + shownDate(seg.end)"
+                            [title]="'Tramo ' + (i + 1) + ': ' + shownDate(seg.start) + ' → ' + shownDate(seg.end) + ' (' + duration(seg.end - seg.start) + ') · Arrastra para mover toda la tarea'"
+                            (click)="select(task.id, $event)"
+                            (pointerdown)="startBarDrag(task, 'move', $event)">
+                            @if (i === 0 && recurrence) { <span aria-hidden="true" class="series-mark">{{recurrence[0]}}</span> }
+                            @if (i === 0) {
+                              <span class="bar-handle bar-handle-start" aria-hidden="true" (pointerdown)="startBarDrag(task, 'resize-start', $event)"></span>
+                              <span class="link-dot link-dot-start" aria-hidden="true" title="Arrastrar para crear enlace desde inicio"
+                                    [attr.data-link-task-id]="task.id" data-link-side="start"
+                                    (pointerdown)="startLinkDrag(task, 'start', $event)"></span>
+                            }
+                            @if (i === timing.segments.length - 1) {
+                              <span class="bar-handle bar-handle-end" aria-hidden="true" (pointerdown)="startBarDrag(task, 'resize-end', $event)"></span>
+                              <span class="link-dot link-dot-end" aria-hidden="true" title="Arrastrar para crear enlace desde fin"
+                                    [attr.data-link-task-id]="task.id" data-link-side="end"
+                                    (pointerdown)="startLinkDrag(task, 'end', $event)"></span>
+                            }
+                          </button>
+                        }
+                        @for (pause of timing.pauses; track pause.cutId) {
+                          <span class="bar-pause" role="img"
+                            [class.pause-expired]="pause.expired"
+                            [style.left.px]="x(pause.start) - x(timing.start)"
+                            [style.width.px]="Math.max(6, x(pause.end) - x(pause.start))"
+                            [attr.aria-label]="pauseLabel(pause)"
+                            [title]="pauseLabel(pause)">⏸</span>
+                        }
+                      </div>
+                    } @else {
+                      <button type="button" class="bar"
+                        [class.critical]="timing.critical && preference().showCritical"
+                        [class.milestone]="timing.start === timing.end"
+                        [class.manual-bar]="task.manual !== null"
+                        [class.summary-bar]="row.hasChildren"
+                        [class.conflict-bar]="hasConflict"
+                        [attr.data-link-task-id]="!row.hasChildren ? task.id : null"
+                        [attr.data-link-side]="'start'"
+                        [style.left.px]="x(timing.start)"
+                        [style.width.px]="x(timing.end) - x(timing.start)"
+                        [attr.aria-label]="(recurrence ? recurrence + ' · ' : '') + task.title + ': ' + shownDate(timing.start) + ' a ' + shownDate(timing.end)"
+                        [title]="(recurrence ? recurrence + ' · ' : '') + shownDate(timing.start) + ' → ' + shownDate(timing.end) + ' · ' + timing.reasons.join(', ') + (row.hasChildren ? '' : ' · Arrastra para mover; extremos para duración')"
+                        (click)="select(task.id, $event)"
+                        (pointerdown)="startBarDrag(task, 'move', $event)">
+                        @if (recurrence) { <span aria-hidden="true" class="series-mark">{{recurrence[0]}}</span> }
+                        @if (!row.hasChildren && timing.start !== timing.end) {
+                          <span class="bar-handle bar-handle-start" aria-hidden="true" (pointerdown)="startBarDrag(task, 'resize-start', $event)"></span>
+                          <span class="bar-handle bar-handle-end" aria-hidden="true" (pointerdown)="startBarDrag(task, 'resize-end', $event)"></span>
+                        }
+                        @if (!row.hasChildren) {
+                          <span class="link-dot link-dot-start" aria-hidden="true" title="Arrastrar para crear enlace desde inicio"
+                                [attr.data-link-task-id]="task.id" data-link-side="start"
+                                (pointerdown)="startLinkDrag(task, 'start', $event)"></span>
+                          <span class="link-dot link-dot-end" aria-hidden="true" title="Arrastrar para crear enlace desde fin"
+                                [attr.data-link-task-id]="task.id" data-link-side="end"
+                                (pointerdown)="startLinkDrag(task, 'end', $event)"></span>
+                        }
+                      </button>
+                    }
+                  }
+                  @if (forecast().get(task.id); as updated) {
+                    @if (updated.start !== timing?.start || updated.end !== timing?.end) {
+                      <span class="forecast" [style.left.px]="x(updated.start)" [style.width.px]="x(updated.end) - x(updated.start)"
+                        [title]="'Previsión aprobada: ' + shownDate(updated.start) + ' a ' + shownDate(updated.end)"></span>
+                    }
+                  }
+                </div>
+              </div>
+            } @empty {
+              <p class="empty">{{ active.tasks.length ? 'Sin coincidencias.' : 'Añade la primera tarea debajo del cronograma.' }}</p>
+            }
+          </div>
+          <div aria-hidden="true" [style.height.px]="Math.max(0, (order().length - windowStart() - visible().length) * rowHeight)"></div>
+        </div>
+
+        <div class="gantt-legend" aria-label="Leyenda del cronograma">
+          <span><i class="lg-normal" aria-hidden="true"></i> Normal</span>
+          <span><i class="lg-critical" aria-hidden="true"></i> Ruta crítica</span>
+          <span><i class="lg-manual" aria-hidden="true"></i> Manual</span>
+          <span><i class="lg-conflict" aria-hidden="true"></i> Conflicto</span>
+          <span><i class="lg-milestone" aria-hidden="true"></i> Hito</span>
+          <span><i class="lg-baseline" aria-hidden="true"></i> Línea base</span>
+          <span><i class="lg-forecast" aria-hidden="true"></i> Previsión aprobada</span>
+          <span><i class="lg-pause" aria-hidden="true"></i> Pausa explícita (⏸)</span>
+          <span><i class="lg-nw" aria-hidden="true"></i> No laborable</span>
+          @if (store.interfaceLevel() === 'professional') {
+            <span class="legend-hint">Ctrl+Click multi · Shift+Click rango · Alt+Flechas sangría/orden · Ctrl+Z/Y</span>
+          }
+        </div>
+        <div class="scheduler-controls">
+          <form class="toolbar" (submit)="addTask($event, grid)">
+            <label>Nueva tarea<input class="input" name="title" maxlength="500" required></label>
+            <label>Duración<input class="input number" name="length" type="number" step="any" min="0" value="1" required></label>
+            <label>Unidad<select class="input" name="unit">
+              <option value="h">Horas</option><option value="min">Minutos</option><option value="d">Días</option><option value="w">Semanas</option>
+            </select></label>
+            <button class="btn btn-primary" type="submit" [disabled]="busy()">Añadir tarea</button>
+          </form>
+        </div>
+      </section>
+
+      @if (result.conflicts.length) {
+        <section class="notice" aria-label="Conflictos de planificación">
+          <strong>{{ result.valid ? 'Avisos del plan' : 'Plan con conflictos' }}</strong>
+          <ul>@for (issue of result.conflicts.slice(0, 10); track $index) {
+            <li>{{ taskById().get(issue.taskIds[0])?.title }} {{ issue.message }}</li>
+          }</ul>
+          @if (result.conflicts.length > 10) { <p>{{ result.conflicts.length - 10 }} incidencias más. Selecciona una tarea para localizar sus fechas.</p> }
+        </section>
+      }
+
+      @if (selected(); as picked) {
+        @for (task of [picked]; track task.id) {
+          @let timing = result.byTask.get(task.id);
+          @let summary = parents().has(task.id);
+          <section class="card task-inspector" aria-label="Propiedades de la tarea">
+            <div class="plan-header">
+              <div><h2>{{ task.title }}</h2>
+                @if (recurrenceLabel(task); as label) { <p>{{label}} · Las ediciones de esta fila se aplican sólo a esta tarea.</p> }
+                @if (timing) {
+                  <p>{{ shownDate(timing.start) }} → {{ shownDate(timing.end) }} · {{ duration(timing.elapsedMinutes) }} transcurridas
+                    @if (timing.workingMinutes !== null && store.interfaceLevel() === 'professional') {
+                      · {{ duration(timing.workingMinutes) }} laborables · trabajo {{ duration(timing.workMinutes) }} · esfuerzo asignado {{ duration(timing.effortMinutes) }}
+                    }
+                  </p>
+                  @if (active.backward && !timing.summary && store.interfaceLevel() === 'professional') {
+                    <p class="muted">
+                      @if (timing.early; as e) { Temprana {{ shownDate(e.start) }} → {{ shownDate(e.end) }} }
+                      @else { Sin inicio mínimo, la holgura total es indeterminada. }
+                      @if (timing.late; as l) { · Tardía {{ shownDate(l.start) }} → {{ shownDate(l.end) }} }
+                      @if (timing.freeFloatMinutes != null) { · Holgura libre actual {{ timing.freeFloatMinutes }} min }
+                    </p>
+                  }
+                  <p class="muted">{{ task.manual ? 'Manual' : 'Automática' }} · {{ timing.reasons.join(' · ') }}{{ timing.critical ? ' · Crítica' : '' }}
+                    @if (precedence()?.byTask?.get(task.id); as nominal) { · Sin disponibilidad de recursos: {{ shownDate(nominal.start) }} → {{ shownDate(nominal.end) }} }
+                  </p>
+                } @else { <p>Sin fechas calculadas</p> }
+              </div>
+              <div class="toolbar">
+                <button class="btn btn-sm" type="button" [disabled]="busy()" (click)="duplicateSelected()">Duplicar</button>
+                <button class="btn btn-sm" type="button" (click)="store.selectedTaskId.set(null)">Cerrar detalles</button>
+              </div>
+            </div>
+            <form (submit)="saveTask(task, $event)">
+              <div class="fields">
+                <label>Responsable<input class="input" name="owner" [value]="task.owner" maxlength="200"></label>
+                @if (!summary) {
+                  <label>Duración planificada <small class="muted">({{ duration(task.duration) }})</small><input class="input" name="duration" required [value]="task.duration + ' min'"></label>
+                  @if (store.interfaceLevel() === 'simple' && ['SNET', 'ASAP'].includes(task.constraint.kind)) {
+                    <label>Inicio mínimo<input class="input" name="date" type="datetime-local" [value]="date(task.constraint.at)"></label>
+                  }
+                }
+                @if (store.interfaceLevel() === 'professional') {
+                  <label>Tarea superior<select class="input" name="parent">
+                    <option value="" [selected]="!task.parentId">Ninguna</option>
+                    @for (item of active.tasks; track item.id) {
+                      @if (item.id !== task.id) { <option [value]="item.id" [selected]="item.id === task.parentId">{{ item.title }}</option> }
+                    }
+                  </select></label>
+                }
+                <button class="btn btn-primary" type="submit" [disabled]="busy()">Guardar tarea</button>
+              </div>
+              @if (store.interfaceLevel() === 'professional' && !summary) {
+                <details class="task-advanced">
+                  <summary>Duración, trabajo y restricciones</summary>
+                  <p>La duración mide el tiempo de la tarea. El trabajo suma minutos aportados. Una dedicación del 50 % aporta 30 minutos por hora.</p>
+                  <div class="fields">
+                    <label>Tipo de tarea<select class="input" name="type">
+                      <option value="fixed-duration" [selected]="task.type === 'fixed-duration'">Duración fija</option>
+                      <option value="fixed-work" [selected]="task.type === 'fixed-work'">Trabajo fijo</option>
+                      <option value="fixed-units" [selected]="task.type === 'fixed-units'">Unidades fijas</option>
+                    </select></label>
+                    <label>Trabajo planificado<input class="input" name="work" [value]="task.work === null ? '' : task.work + ' min'" placeholder="p. ej. 8 h"></label>
+                    <label>Base temporal<select class="input" name="basis">
+                      <option value="working" [selected]="task.basis === 'working'">Laborable</option><option value="elapsed" [selected]="task.basis === 'elapsed'">Transcurrida</option>
+                    </select></label>
+                    <label>Calendario de tarea<select class="input" name="calendar">
+                      <option value="" [selected]="!task.calendarId">Calendario del proyecto</option>
+                      @for (calendar of active.calendars; track calendar.id) {
+                        <option [value]="calendar.id" [selected]="calendar.id === task.calendarId">{{ calendar.name }}</option>
+                      }
+                    </select></label>
+                    <label>Restricción<select class="input" name="constraint">
+                      @for (kind of constraintNames; track kind[0]) { <option [value]="kind[0]" [selected]="kind[0] === task.constraint.kind">{{ kind[1] }}</option> }
+                    </select></label>
+                    <label>Fecha de la restricción<input class="input" name="date" type="datetime-local" [value]="date(task.constraint.at)"></label>
+                    <label>Fecha límite<input class="input" name="deadline" type="datetime-local" [value]="date(task.deadline)"></label>
+                    <label>Inicio manual<input class="input" name="manualStart" type="datetime-local" [value]="date(task.manual?.start)"></label>
+                    <label>Fin manual<input class="input" name="manualEnd" type="datetime-local" [value]="date(task.manual?.end)"></label>
+                    <label>Prioridad<input class="input number" name="priority" type="number" min="0" max="100" [value]="task.priority"></label>
+                  </div>
+                  <p class="muted">Rellena las dos fechas manuales para fijarlas. Vacía ambas para volver al cálculo automático.</p>
+                </details>
+              }
+            </form>
+            @if (!summary) {
+              <div class="inspector-columns">
+                <section>
+                  <h3>Dependencias</h3>
+                  @if (inspectorPredecessors().length) {
+                    <p class="muted small-label">Predecesoras</p>
+                    @for (edge of inspectorPredecessors(); track edge.id) {
+                      <div class="compact-row">
+                        <button class="link-btn" type="button" (click)="focusTask(edge.predecessorId)">{{ taskById().get(edge.predecessorId)?.title }}</button>
+                        <span>· {{ edge.type }} · {{ duration(edge.lag) }} {{ edge.basis === 'working' ? 'lab.' : 'trans.' }}</span>
+                        <button class="btn btn-sm" type="button" (click)="selectEdge(edge.id)">Editar</button>
+                        <button class="btn btn-sm" type="button" [disabled]="busy()" (click)="unlink(edge.id)">Quitar enlace</button>
+                      </div>
+                    }
+                  }
+                  @if (inspectorSuccessors().length) {
+                    <p class="muted small-label">Sucesoras</p>
+                    @for (edge of inspectorSuccessors(); track edge.id) {
+                      <div class="compact-row">
+                        <button class="link-btn" type="button" (click)="focusTask(edge.successorId)">{{ taskById().get(edge.successorId)?.title }}</button>
+                        <span>· {{ edge.type }} · {{ duration(edge.lag) }} {{ edge.basis === 'working' ? 'lab.' : 'trans.' }}</span>
+                        <button class="btn btn-sm" type="button" (click)="selectEdge(edge.id)">Editar</button>
+                      </div>
+                    }
+                  }
+                  <form class="fields" (submit)="addLink(task.id, $event)">
+                    <label>Predecesora<select class="input" aria-label="Predecesora" name="predecessor" required><option value="">Elige una tarea</option>
+                      @for (item of active.tasks; track item.id) {
+                        @if (item.id !== task.id && !parents().has(item.id)) { <option [value]="item.id">{{ item.title }}</option> }
+                      }
+                    </select></label>
+                    <label>Relación<select class="input" name="type">
+                      @for (type of dependencyTypes; track type.value) { <option [value]="type.value">{{ type.label }} ({{ type.value }})</option> }
+                    </select></label>
+                    @if (store.interfaceLevel() === 'professional') {
+                      <label>Desfase<input class="input" name="lag" aria-label="Desfase" placeholder="p. ej. -30 min"><small>El % se convierte a minutos fijos de la predecesora.</small></label>
+                      <label>Base del desfase<select class="input" name="basis"><option value="working">Laborable</option><option value="elapsed">Transcurrida</option></select></label>
+                    }
+                    <button class="btn btn-sm" type="submit" [disabled]="busy()">Añadir enlace</button>
+                  </form>
+                </section>
+                <section>
+                  <h3>Asignaciones</h3>
+                  @for (allocation of task.assignments; track allocation.resourceId) {
+                    @let resource = resourceById().get(allocation.resourceId);
+                    @let cKey = task.id + ':' + allocation.resourceId;
+                    <div class="compact-row">{{ resource?.name }} · {{ allocation.amount }}{{ resource?.kind === 'material' ? ' ' + resource?.unit : '%' }}
+                      @if (resource?.kind !== 'material') {
+                        <span class="level-badge" [class.is-ok]="!allocation.contour">{{ contourLabel(allocation.contour) }}</span>
+                        <button class="btn btn-sm" type="button" [disabled]="busy()" (click)="openContourEditor(task, allocation.resourceId)">Perfil</button>
+                      }
+                      <button class="btn btn-sm" type="button" [disabled]="busy()" (click)="unassign(task.id, allocation.resourceId)">Quitar asignación</button>
+                    </div>
+                    @if (resource?.kind !== 'material' && editingContourKey() === cKey) {
+                      @let cm = contourMetricsFor(task, allocation.resourceId);
+                      <div class="fields split-edit-row" aria-label="Editor de perfil de dedicación">
+                        <label>Perfil de dedicación
+                          <select class="input" [value]="contourDraftKind()" (change)="contourDraftKind.set($any($event.target).value)">
+                            @for (opt of contourOptions; track opt.value) {
+                              <option [value]="opt.value" [selected]="contourDraftKind() === opt.value">{{ opt.label }}</option>
+                            }
+                          </select>
+                        </label>
+                        @if (contourDraftKind() === 'custom') {
+                          <label>Pesos por banda (comas)
+                            <input class="input" type="text" placeholder="0.5, 1.5, 1.5, 0.5" [value]="contourDraftWeights()" (input)="contourDraftWeights.set(value($event))">
+                          </label>
+                        }
+                        @if (contourDraftKind() !== 'flat') {
+                          <label class="check" style="grid-column: 1 / -1;">
+                            <input type="checkbox" style="width: auto;" [checked]="contourDraftNormalized()" (change)="contourDraftNormalized.set(!contourDraftNormalized())">
+                            Normalizar pesos (conservar trabajo total)
+                          </label>
+                        }
+                        @if (cm) {
+                          <p class="small-label muted">
+                            Media actual: {{ cm.meanPct }}% · Pico: {{ cm.peakPct }}% · Trabajo: {{ cm.totalWorkHours }} h · Capacidad: {{ cm.capacityPct }}%
+                          </p>
+                          @if (cm.hidesOverload) {
+                            <p class="notice">El pico de este perfil supera la capacidad del recurso aunque la media no lo muestre.</p>
+                          }
+                          @if (!cm.normalized) {
+                            <p class="notice notice-info">Perfil no normalizado: el trabajo acumulado varía respecto a la dedicación nominal.</p>
+                          }
+                        }
+                        <div class="toolbar">
+                          <button class="btn btn-primary btn-sm" type="button" [disabled]="busy()" (click)="saveContour(task, allocation.resourceId)">Aplicar perfil</button>
+                          <button class="btn btn-sm" type="button" [disabled]="busy()" (click)="resetContour(task, allocation.resourceId)">Restablecer uniforme</button>
+                          <button class="btn btn-sm" type="button" (click)="editingContourKey.set(null)">Cerrar</button>
+                        </div>
+                      </div>
+                    }
+                  }
+                  @if (active.resources.length) {
+                    <form class="fields" (submit)="assign(task.id, $event)">
+                      <label>Recurso<select class="input" aria-label="Recurso" name="resource" required><option value="">Elige un recurso</option>
+                        @for (resource of active.resources; track resource.id) { <option [value]="resource.id">{{ resource.name }}</option> }
+                      </select></label>
+                      <label>Dedicación (%) o cantidad<input class="input number" type="number" step="any" min="0.000001" name="amount" value="100" required></label>
+                      @if (store.interfaceLevel() === 'professional') {
+                        <label class="check"><input type="checkbox" name="ignore"> Permitir fuera de su calendario</label>
+                      }
+                      <button class="btn btn-sm" type="submit" [disabled]="busy()">Guardar asignación</button>
+                    </form>
+                  } @else { <button class="btn btn-sm" type="button" (click)="pane.set('settings')">Configurar recursos</button> }
+                </section>
+              </div>
+            }
+            @if (summary) {
+              <p class="muted small-label">División temporal: las tareas resumen no se dividen directamente; divide sus subtareas.</p>
+            } @else {
+              @let effDur = splitEffectiveDuration(task);
+              <section class="split-panel" aria-label="División temporal y pausas">
+                <div class="plan-header">
+                  <h3>División temporal y pausas</h3>
+                  @if (task.cuts?.length) {
+                    <button class="btn btn-sm" type="button" [disabled]="busy()" (click)="joinAllCuts(task)">Eliminar todas las pausas</button>
+                  }
+                </div>
+                @if (timing) {
+                  @let sSum = splitSummaryFor(timing);
+                  @if (task.cuts?.length) {
+                    <p class="split-stats">
+                      <span><strong>{{ duration(sSum.activeMinutes) }}</strong> activos ({{ sSum.segmentCount }} tramos)</span>
+                      <span>· <strong>{{ duration(sSum.elapsedMinutes) }}</strong> transcurridos</span>
+                      <span>· <strong>{{ duration(sSum.explicitPauseMinutes) }}</strong> pausas explícitas</span>
+                      <span>· <strong>{{ duration(sSum.nonWorkingInsidePausesMinutes) }}</strong> solape no lab.</span>
+                      <span>· <strong>{{ duration(sSum.calendarWaitMinutes) }}</strong> espera calendario</span>
+                    </p>
+                  }
+                }
+                @if (effDur === null || effDur <= 1) {
+                  <p class="muted">Los hitos o tareas sin duración efectiva mayor que 1 minuto no admiten divisiones.</p>
+                } @else {
+                  <form class="fields" (submit)="previewSplit(task, $event)">
+                    <label>Cortar tras (min efectivos)
+                      <input class="input number" name="after" type="number" step="1" min="1" [max]="effDur - 1" [value]="Math.max(1, Math.floor(effDur / 2))" required>
+                    </label>
+                    <label>Base de pausa
+                      <select class="input" name="basis" [value]="splitBasis()" (change)="splitBasis.set($any($event.target).value)">
+                        <option value="working">Tiempo laborable</option>
+                        <option value="elapsed">Tiempo transcurrido</option>
+                        <option value="resumeNotBefore">Reanudar no antes de</option>
+                      </select>
+                    </label>
+                    @if (splitBasis() === 'resumeNotBefore') {
+                      <label>Fecha/hora local de reanudación
+                        <input class="input" name="resumeAt" type="datetime-local" [value]="date(timing ? timing.start + Math.min(effDur, Math.floor(effDur / 2)) : plan()!.start)" required>
+                      </label>
+                    } @else {
+                      <label>Duración de la pausa (min)
+                        <input class="input number" name="gapMinutes" type="number" step="1" min="1" value="60" required>
+                      </label>
+                    }
+                    <label>Motivo (opcional)
+                      <input class="input" name="reason" maxlength="300" placeholder="p. ej. Espera de aprobación">
+                    </label>
+                    <button class="btn btn-sm" type="submit" [disabled]="busy()">Revisar división</button>
+                  </form>
+                  @if (splitPreview(); as sp) {
+                    @if (sp.taskId === task.id) {
+                      <div class="split-preview" role="region" aria-label="Vista previa de división">
+                        <p>
+                          <strong>Antes:</strong> {{ shownDate(sp.preview.beforeRange?.start) }} → {{ shownDate(sp.preview.beforeRange?.end) }}
+                          @if (sp.preview.beforeSummary; as bs) { ({{ duration(bs.activeMinutes) }} activos / {{ duration(bs.elapsedMinutes) }} trans.) }
+                        </p>
+                        <p>
+                          <strong>Después:</strong> {{ shownDate(sp.preview.afterRange?.start) }} → {{ shownDate(sp.preview.afterRange?.end) }}
+                          @if (sp.preview.afterSummary; as asu) {
+                            ({{ asu.segmentCount }} tramos · {{ duration(asu.activeMinutes) }} activos · {{ duration(asu.explicitPauseMinutes) }} pausa · {{ duration(asu.nonWorkingInsidePausesMinutes) }} solape no lab. · {{ duration(asu.calendarWaitMinutes) }} espera cal.)
+                          }
+                        </p>
+                        @for (w of sp.preview.warnings; track $index) { <p class="notice notice-info">{{ w }}</p> }
+                        @for (er of sp.preview.errors; track $index) { <p class="notice notice-error">{{ er }}</p> }
+                        <div class="toolbar">
+                          <button class="btn btn-primary btn-sm" type="button" [disabled]="busy() || !sp.preview.scheduleValid" (click)="confirmSplit()">Confirmar división</button>
+                          <button class="btn btn-sm" type="button" (click)="splitPreview.set(null)">Cancelar</button>
+                        </div>
+                      </div>
+                    }
+                  }
+                }
+                @if (task.cuts?.length) {
+                  <div class="split-list">
+                    <p class="muted small-label">Pausas configuradas ({{ task.cuts!.length }})</p>
+                    @for (cut of task.cuts!; track cut.id; let ci = $index) {
+                      <div class="compact-row">
+                        <span><strong>#{{ ci + 1 }}</strong> tras {{ cut.after }} min · {{ pauseBasisLabel(cut.gap.basis) }}:
+                          @if (cut.gap.basis === 'resumeNotBefore') { {{ shownDate(cut.gap.at) }} } @else { {{ cut.gap.minutes }} min }
+                          <span class="level-badge" [class.is-ok]="!cut.origin || cut.origin.kind === 'user'">{{ cutOriginLabel(cut) }}</span>
+                          @if (cut.reason) { · {{ cut.reason }} }
+                        </span>
+                        @if (cut.origin?.kind === 'leveling') {
+                          <button class="btn btn-sm" type="button" [disabled]="busy()" (click)="convertCutToUser(task, cut.id)">Fijar como manual</button>
+                        }
+                        <button class="btn btn-sm" type="button" [disabled]="busy()" (click)="startEditCut(cut)">Editar</button>
+                        <button class="btn btn-sm" type="button" [disabled]="busy()" (click)="removeCut(task, cut.id)">Unir (quitar pausa)</button>
+                      </div>
+                      @if (editingCutId() === cut.id) {
+                        <form class="fields split-edit-row" (submit)="saveCut(task, cut, $event)">
+                          <label>Cortar tras (min)
+                            <input class="input number" name="after" type="number" step="1" min="1" [max]="(effDur ?? 2) - 1" [value]="cut.after" required>
+                          </label>
+                          <label>Base
+                            <select class="input" name="basis" [value]="editingCutBasis()" (change)="editingCutBasis.set($any($event.target).value)">
+                              <option value="working">Laborable</option>
+                              <option value="elapsed">Transcurrido</option>
+                              <option value="resumeNotBefore">Reanudar no antes de</option>
+                            </select>
+                          </label>
+                          @if (editingCutBasis() === 'resumeNotBefore') {
+                            <label>Reanudar no antes de
+                              <input class="input" name="resumeAt" type="datetime-local" [value]="cut.gap.basis === 'resumeNotBefore' ? date(cut.gap.at) : date(timing?.start)" required>
+                            </label>
+                          } @else {
+                            <label>Duración (min)
+                              <input class="input number" name="gapMinutes" type="number" step="1" min="1" [value]="cut.gap.basis === 'resumeNotBefore' ? 60 : cut.gap.minutes" required>
+                            </label>
+                          }
+                          <label>Motivo
+                            <input class="input" name="reason" maxlength="300" [value]="cut.reason ?? ''">
+                          </label>
+                          <button class="btn btn-primary btn-sm" type="submit" [disabled]="busy()">Guardar pausa</button>
+                          <button class="btn btn-sm" type="button" (click)="editingCutId.set(null)">Cancelar</button>
+                        </form>
+                      }
+                    }
+                  </div>
+                }
+                @if (timing?.pauses?.length) {
+                  <details class="task-advanced" open>
+                    <summary>Tramos activos y pausas calculadas ({{ timing!.segments.length }} tramos)</summary>
+                    <table class="split-table">
+                      <thead><tr><th>Elemento</th><th>Inicio</th><th>Fin</th><th>Duración</th><th>Detalle</th></tr></thead>
+                      <tbody>
+                        @for (item of splitTimelineItems(timing!); track item.kind + '-' + item.index) {
+                          @if (item.kind === 'segment') {
+                            <tr>
+                              <td>Tramo {{ item.index }}</td>
+                              <td>{{ shownDate(item.start) }}</td>
+                              <td>{{ shownDate(item.end) }}</td>
+                              <td>{{ item.end - item.start }} min</td>
+                              <td>Activo</td>
+                            </tr>
+                          } @else {
+                            <tr>
+                              <td>⏸ Pausa {{ item.index }}</td>
+                              <td>{{ shownDate(item.pause.start) }}</td>
+                              <td>{{ shownDate(item.pause.end) }}</td>
+                              <td>{{ item.pause.end - item.pause.start }} min</td>
+                              <td>{{ pauseBasisLabel(item.pause.basis) }}
+                                @if (item.pause.reason) { · {{ item.pause.reason }} }
+                                @if (item.pause.overlapNonWorkingMinutes > 0) { · solape no lab. {{ item.pause.overlapNonWorkingMinutes }} min }
+                                @if (item.pause.calendarWaitMinutes > 0) { · espera cal. {{ item.pause.calendarWaitMinutes }} min }
+                                @if (item.pause.expired) { · ⚠ fecha ya superada }
+                              </td>
+                            </tr>
+                          }
+                        }
+                      </tbody>
+                    </table>
+                  </details>
+                }
+              </section>
+            }
+            @if (task.source) { <p class="muted">Procedencia · {{ task.source }}</p> }
+            @if (task.notes) { <p class="muted">{{ task.notes }}</p> }
+            @if (execution()?.get(task.id); as detail) {
+              <p>Avance registrado {{ detail.progress ? detail.progress.physical / 100 + '%' : 'Sin dato' }} · Inicio real {{ shownDate(detail.progress?.actualStart) }} · Fin real {{ shownDate(detail.progress?.actualFinish) }}</p>
+            }
+            @if (task.leveledStart !== undefined || task.leveledEnd !== undefined) {
+              <button class="btn btn-sm" type="button" [disabled]="busy()" (click)="clearLevel(task.id)">Quitar ajuste de nivelación</button>
+            }
+            <button class="btn btn-sm btn-danger" type="button" [disabled]="busy()" (click)="remove(task)">Retirar tarea</button>
+          </section>
+        }
+      }
+
+      @if (store.interfaceLevel() === 'professional') {
+        <section class="card">
+          <div class="plan-header">
+            <div><h2>Carga y nivelación</h2>
+              <p>Capacidad y dedicación por intervalo sobre perfil disperso. Nivelación heurística determinista (Serial SGS + Double Justification) en avance e inversa.</p>
+            </div>
+            <div class="toolbar">
+              <label class="check"><input type="checkbox" [checked]="comparePrecedence()" (change)="comparePrecedence.set(!comparePrecedence())"> Comparar precedencias sin disponibilidad</label>
+              <button class="btn btn-sm" type="button" (click)="resourcePanel.set(!resourcePanel())">{{ resourcePanel() ? 'Ocultar carga' : 'Ver carga' }}</button>
+              <button class="btn btn-sm" type="button" (click)="histPanel.set(!histPanel())">{{ histPanel() ? 'Ocultar histograma y RBS' : 'Histograma y RBS' }}</button>
+              @if (hasAppliedLeveling()) {
+                <button class="btn btn-sm" type="button" [disabled]="busy() || levelRunning()" (click)="clearAllLeveling()">Quitar nivelación</button>
+              }
+              @if (levelRunning()) {
+                <button class="btn btn-sm" type="button" (click)="cancelLevelSearch()">Cancelar búsqueda</button>
+              } @else {
+                <button class="btn btn-sm" type="button" [disabled]="busy() || levelComparing() || !result.valid || !active.resources.length || store.saveState() !== 'saved'" (click)="runLevelComparison()">{{ levelComparing() ? 'Comparando…' : 'Comparar con / sin cortes' }}</button>
+                <button class="btn btn-primary btn-sm" type="button" [disabled]="busy() || !result.valid || !active.resources.length || store.saveState() !== 'saved'" (click)="proposeLevel()">Previsualizar nivelación</button>
+              }
+            </div>
+          </div>
+          @if (levelRunning()) {
+            <p class="notice notice-info" role="status">
+              Calculando en segundo plano ({{ levelProgress()?.phase ?? 'inicio' }}) · {{ levelProgress()?.pct ?? 0 }} % · {{ levelProgress()?.elapsedMs ?? 0 }} ms
+              @if (levelProgress(); as lp) { · exceso actual {{ duration(lp.bestExcessMinutes) }} }
+            </p>
+          }
+          <details class="task-advanced">
+            <summary>Políticas y alcance de nivelación</summary>
+            <div class="fields">
+              <label>Dirección
+                <select class="input" [value]="levelPolicy().direction" (change)="updateLevelPolicy({ direction: $any($event.target).value })">
+                  <option value="auto">Automática (según plan)</option>
+                  <option value="forward">Hacia delante</option>
+                  <option value="backward">Inversa (desde objetivo)</option>
+                </select>
+              </label>
+              <label>Orden de prioridad
+                <select class="input" [value]="levelPolicy().order" (change)="updateLevelPolicy({ order: $any($event.target).value })">
+                  <option value="priority-standard">Prioridad y holgura</option>
+                  <option value="standard">Estándar (holgura / fechas)</option>
+                  <option value="id-only">Solo orden de ID</option>
+                </select>
+              </label>
+              <label>Presupuesto (ms)
+                <input class="input number" type="number" min="100" max="30000" [value]="levelPolicy().timeBudgetMs" (change)="updateLevelPolicy({ timeBudgetMs: Math.max(100, Number(value($event)) || 2500) })">
+              </label>
+              <label>Semilla (opcional)
+                <input class="input number" type="number" min="0" max="999999" [value]="levelPolicy().seed" (change)="updateLevelPolicy({ seed: Math.max(0, Math.floor(Number(value($event)) || 0)) })">
+              </label>
+              <label>Ventana desde
+                <input class="input" type="datetime-local" [value]="levelPolicy().window ? date(levelPolicy().window!.start) : ''" (change)="setLevelWindow('start', value($event))">
+              </label>
+              <label>Ventana hasta
+                <input class="input" type="datetime-local" [value]="levelPolicy().window ? date(levelPolicy().window!.end) : ''" (change)="setLevelWindow('end', value($event))">
+              </label>
+            </div>
+            <div class="toolbar">
+              <label class="check"><input type="checkbox" [checked]="levelPolicy().withinSlackOnly" (change)="updateLevelPolicy({ withinSlackOnly: !levelPolicy().withinSlackOnly })"> Solo dentro de holgura disponible</label>
+              <label class="check"><input type="checkbox" [checked]="levelPolicy().allowDelayFinish" (change)="updateLevelPolicy({ allowDelayFinish: !levelPolicy().allowDelayFinish })"> Permitir retrasar fin</label>
+              <label class="check"><input type="checkbox" [checked]="levelPolicy().allowAdvanceStart" (change)="updateLevelPolicy({ allowAdvanceStart: !levelPolicy().allowAdvanceStart })"> Permitir adelantar inicio</label>
+              <label class="check"><input type="checkbox" [checked]="levelPolicy().respectPriority" (change)="updateLevelPolicy({ respectPriority: !levelPolicy().respectPriority })"> Respetar prioridades</label>
+              <label class="check"><input type="checkbox" [checked]="levelPolicy().protectManual" (change)="updateLevelPolicy({ protectManual: !levelPolicy().protectManual })"> Proteger manuales</label>
+              <label class="check"><input type="checkbox" [checked]="levelPolicy().protectHardConstraints" (change)="updateLevelPolicy({ protectHardConstraints: !levelPolicy().protectHardConstraints })"> Proteger restricciones fuertes</label>
+              <label class="check"><input type="checkbox" [checked]="levelPolicy().allowSplits" (change)="updateLevelPolicy({ allowSplits: !levelPolicy().allowSplits })"> Permitir división automática</label>
+              <label class="check"><input type="checkbox" [checked]="levelPolicy().protectExistingCuts" (change)="updateLevelPolicy({ protectExistingCuts: !levelPolicy().protectExistingCuts })"> Proteger pausas existentes</label>
+            </div>
+            @if (levelPolicy().allowSplits) {
+              <div class="fields" aria-label="Política de división automática">
+                <label>Estrategia
+                  <select class="input" [value]="levelPolicy().splitVsDelay" (change)="updateLevelPolicy({ splitVsDelay: $any($event.target).value })">
+                    <option value="delay-first" [selected]="levelPolicy().splitVsDelay === 'delay-first'">Desplazar antes de dividir</option>
+                    <option value="split-first" [selected]="levelPolicy().splitVsDelay === 'split-first'">Dividir antes de desplazar</option>
+                  </select>
+                </label>
+                <label>Máx. pausas/tarea
+                  <input class="input number" type="number" min="1" max="10" [value]="levelPolicy().maxSplitsPerTask" (change)="updateLevelPolicy({ maxSplitsPerTask: Math.max(1, Math.min(10, Math.floor(Number(value($event)) || 2))) })">
+                </label>
+                <label>Tramo mínimo (min)
+                  <input class="input number" type="number" min="15" max="10080" [value]="levelPolicy().minSegmentMinutes" (change)="updateLevelPolicy({ minSegmentMinutes: Math.max(15, Math.floor(Number(value($event)) || 60)) })">
+                </label>
+                <label>Pausa mínima (min)
+                  <input class="input number" type="number" min="5" max="10080" [value]="levelPolicy().minGapMinutes" (change)="updateLevelPolicy({ minGapMinutes: Math.max(5, Math.floor(Number(value($event)) || 15)) })">
+                </label>
+              </div>
+            }
+            @if (selected(); as sel) {
+              @if (!parents().has(sel.id)) {
+                <label class="check">
+                  <input type="checkbox" [checked]="levelPolicy().protectedTaskIds.includes(sel.id)" (change)="toggleProtectTask(sel.id)">
+                  Proteger tarea seleccionada («{{ sel.title }}»)
+                </label>
+              }
+            }
+            @if (active.resources.length) {
+              <div class="toolbar">
+                <span class="small-label">Recursos a nivelar:</span>
+                @for (res of active.resources; track res.id) {
+                  @if (res.kind !== 'material') {
+                    <label class="check">
+                      <input type="checkbox" [checked]="!levelPolicy().selectedResourceIds || levelPolicy().selectedResourceIds!.includes(res.id)" (change)="toggleLevelResource(res.id)">
+                      {{ res.name }}
+                    </label>
+                  }
+                }
+              </div>
+            }
+          </details>
+          @if (load(); as analysis) {
+            @if (!analysis.complete) { <p class="notice">Análisis parcial por límite de intervalos.</p> }
+            <p>{{ overloadCount(analysis) }} intervalos con sobrecarga · {{ duration(excess(analysis)) }} de exceso acumulado</p>
+          }
+          @if (histPanel()) {
+            <section class="rbs-hist-section" aria-label="Estructura de desglose de recursos e histograma">
+              <div class="rbs-grid">
+                <div class="rbs-panel">
+                  <div class="rbs-head">
+                    <h3>Estructura RBS</h3>
+                    <input class="input input-sm" type="search" placeholder="Buscar grupo o recurso…" [value]="rbsSearch()" (input)="rbsSearch.set(value($event))">
+                  </div>
+                  <form class="rbs-add-form" (submit)="createRbsGroup($event)">
+                    <input class="input input-sm" type="text" placeholder="Nuevo grupo RBS" [value]="rbsNewName()" (input)="rbsNewName.set(value($event))" maxlength="80" required>
+                    <select class="input input-sm" [value]="rbsNewParentId()" (change)="rbsNewParentId.set(value($event))" aria-label="Grupo padre">
+                      <option value="">(Raíz)</option>
+                      @for (g of active.resourceGroups ?? []; track g.id) {
+                        <option [value]="g.id">{{ g.name }}</option>
+                      }
+                    </select>
+                    <button class="btn btn-sm btn-primary" type="submit" [disabled]="busy()">Crear</button>
+                  </form>
+                  @if (availabilityIssues().length) {
+                    <p class="notice notice-warn rbs-notice" role="status">
+                      {{ availabilityIssues().length }} alerta(s) de disponibilidad (solapes, capacidades contradictorias o capacidad cero).
+                    </p>
+                  }
+                  <ul class="rbs-tree" role="tree" aria-label="Jerarquía RBS">
+                    @for (row of rbsRows(); track row.kind + ':' + row.id) {
+                      @if (row.kind === 'group' && row.group; as grp) {
+                        @let agg = rbsAggregations().get(grp.id);
+                        <li class="rbs-node" role="treeitem" [style.padding-left.rem]="row.depth * 1.1">
+                          <div class="rbs-node-row">
+                            <button type="button" class="link-btn rbs-toggle" (click)="toggleRbsCollapse(grp.id)" [attr.aria-label]="rbsCollapsed().has(grp.id) ? 'Expandir grupo' : 'Contraer grupo'">
+                              {{ rbsGroupHasChildren().has(grp.id) ? (rbsCollapsed().has(grp.id) ? '▸' : '▾') : '·' }}
+                            </button>
+                            @if (rbsRenameId() === grp.id) {
+                              <input class="input input-sm" type="text" [value]="rbsRenameText()" (input)="rbsRenameText.set(value($event))" (keyup.enter)="confirmRenameRbsGroup()">
+                              <button type="button" class="btn btn-sm" (click)="confirmRenameRbsGroup()">OK</button>
+                              <button type="button" class="btn btn-sm" (click)="rbsRenameId.set(null)">✕</button>
+                            } @else {
+                              <button type="button" class="link-btn rbs-name" [class.is-active]="resolvedHistScope() === 'grp:' + grp.id" (click)="openHistForScope('grp:' + grp.id)">
+                                <strong>{{ grp.name }}</strong>
+                              </button>
+                              <span class="rbs-meta">
+                                @if (agg) {
+                                  {{ agg.renewableCount }} ren. · {{ bucketUtilLabel(agg.utilizationPct) }}
+                                  @if (agg.hiddenIndividualConflicts) {
+                                    <span class="level-badge is-warn" title="La media del grupo oculta conflictos individuales">Conflicto oculto</span>
+                                  }
+                                }
+                              </span>
+                              <span class="rbs-actions">
+                                <button type="button" class="link-btn" title="Renombrar" (click)="startRenameRbsGroup(grp.id, grp.name)">✎</button>
+                                <button type="button" class="link-btn" title="Duplicar estructura" (click)="duplicateRbsGroup(grp.id)">⧉</button>
+                                <button type="button" class="link-btn" title="Eliminar grupo" (click)="rbsDeleteId.set(grp.id)">✕</button>
+                              </span>
+                            }
+                          </div>
+                          @if (rbsDeleteId() === grp.id) {
+                            <div class="rbs-delete-confirm">
+                              <select class="input input-sm" [value]="rbsDeleteMode()" (change)="rbsDeleteMode.set($any($event.target).value)">
+                                <option value="ungroup">Dejar recursos sin grupo</option>
+                                <option value="reparent">Subir al grupo padre</option>
+                              </select>
+                              <button type="button" class="btn btn-sm btn-primary" (click)="confirmDeleteRbsGroup()">Confirmar baja</button>
+                              <button type="button" class="btn btn-sm" (click)="rbsDeleteId.set(null)">Cancelar</button>
+                            </div>
+                          }
+                        </li>
+                      } @else if (row.kind === 'resource' && row.resource; as res) {
+                        <li class="rbs-resource-row" role="treeitem" [style.padding-left.rem]="row.depth * 1.1 + 0.8">
+                          <button type="button" class="link-btn rbs-res-btn" [class.is-active]="resolvedHistScope() === 'res:' + res.id" (click)="openHistForScope('res:' + res.id)">
+                            {{ res.name }} <span class="muted">({{ res.capacityPct }}%)</span>
+                          </button>
+                          @if ((active.resourceGroups ?? []).length) {
+                            <select class="input input-sm rbs-move-select" [value]="res.groupId ?? ''" (change)="moveResourceRbs(res.id, value($event))" aria-label="Mover recurso a grupo">
+                              <option value="">Sin grupo</option>
+                              @for (g of active.resourceGroups ?? []; track g.id) {
+                                <option [value]="g.id" [selected]="res.groupId === g.id">{{ g.name }}</option>
+                              }
+                            </select>
+                          }
+                        </li>
+                      }
+                    }
+                  </ul>
+                </div>
+
+                <div class="hist-panel">
+                  <div class="hist-controls">
+                    <label>Ámbito
+                      <select class="input input-sm" [value]="resolvedHistScope()" (change)="openHistForScope(value($event))">
+                        @if ((active.resourceGroups ?? []).length) {
+                          <optgroup label="Grupos RBS">
+                            @for (g of active.resourceGroups ?? []; track g.id) {
+                              <option [value]="'grp:' + g.id" [selected]="resolvedHistScope() === 'grp:' + g.id">{{ g.name }}</option>
+                            }
+                          </optgroup>
+                        }
+                        <optgroup label="Recursos">
+                          @for (r of active.resources; track r.id) {
+                            <option [value]="'res:' + r.id" [selected]="resolvedHistScope() === 'res:' + r.id">{{ r.name }}</option>
+                          }
+                        </optgroup>
+                      </select>
+                    </label>
+                    <label>Escala
+                      <select class="input input-sm" [value]="histScale()" (change)="histScale.set($any($event.target).value); histSelectedBucket.set(null)">
+                        <option value="hour">Horaria</option>
+                        <option value="day">Diaria</option>
+                        <option value="week">Semanal</option>
+                        <option value="month">Mensual</option>
+                      </select>
+                    </label>
+                    <label class="check">
+                      <input type="checkbox" [checked]="histOnlyOverload()" (change)="histOnlyOverload.set(!histOnlyOverload()); histSelectedBucket.set(null)">
+                      Solo con sobrecarga
+                    </label>
+                  </div>
+
+                  @if (activeHistogram(); as hist) {
+                    @let totals = hist.kind === 'resource' ? hist.data.totals : hist.data.aggregation;
+                    <div class="hist-summary">
+                      <span><strong>Capacidad:</strong> {{ (totals.capacityUnitMinutes / 60).toFixed(1) }} h-u</span>
+                      <span><strong>Demanda:</strong> {{ (totals.demandUnitMinutes / 60).toFixed(1) }} h-u</span>
+                      <span><strong>Utilización:</strong> {{ bucketUtilLabel(totals.utilizationPct) }}</span>
+                      <span><strong>Exceso:</strong> {{ (totals.excessUnitMinutes / 60).toFixed(1) }} h-u</span>
+                      <span><strong>Pico:</strong> {{ totals.peakDemandPct.toFixed(0) }} %</span>
+                    </div>
+                    @if (hist.kind === 'group' && hist.data.aggregation.hiddenIndividualConflicts) {
+                      <p class="notice notice-warn">
+                        La agregación del grupo ({{ bucketUtilLabel(totals.utilizationPct) }}) oculta conflictos en {{ hist.data.aggregation.conflictedResourceIds.length }} recurso(s) individual(es).
+                      </p>
+                    }
+                    @let buckets = visibleHistBuckets();
+                    @if (!buckets.length) {
+                      <p class="muted">No hay cubos que mostrar para los filtros actuales.</p>
+                    } @else {
+                      <div class="hist-bars" role="list" aria-label="Histograma de carga">
+                        @for (b of buckets.slice(0, 64); track b.start; let i = $index) {
+                          <button type="button" class="hist-col" role="listitem"
+                            [class.is-over]="b.hasIntraBucketOverload"
+                            [class.is-selected]="histSelectedBucket() === i"
+                            [class.is-zerocap]="b.zeroCapacity"
+                            [title]="b.label + ' · Dem ' + (b.demandUnitMinutes/60).toFixed(1) + ' h-u / Cap ' + (b.capacityUnitMinutes/60).toFixed(1) + ' h-u'"
+                            (click)="histSelectedBucket.set(i)">
+                            <span class="hist-col-track">
+                              <span class="hist-cap-line" [style.bottom.%]="histBarPct(b.capacityUnitMinutes)"></span>
+                              <span class="hist-dem-bar" [style.height.%]="histBarPct(b.coveredUnitMinutes)"></span>
+                              @if (b.excessUnitMinutes > 0.001) {
+                                <span class="hist-exc-bar" [style.bottom.%]="histBarPct(b.coveredUnitMinutes)" [style.height.%]="histBarPct(b.excessUnitMinutes)"></span>
+                              }
+                            </span>
+                            <span class="hist-col-label">{{ b.label.slice(-5) }}</span>
+                          </button>
+                        }
+                      </div>
+                      @if (selectedBucketDetail(); as bd) {
+                        <div class="hist-detail" aria-live="polite">
+                          <strong>{{ bd.label }}</strong> · Utilización: {{ bucketUtilLabel(bd.utilizationPct) }} ·
+                          Demanda {{ (bd.demandUnitMinutes / 60).toFixed(2) }} h-u · Capacidad {{ (bd.capacityUnitMinutes / 60).toFixed(2) }} h-u ·
+                          Exceso {{ (bd.excessUnitMinutes / 60).toFixed(2) }} h-u
+                          @if (bd.overloadedClockMinutes > 0) { ({{ bd.overloadedClockMinutes }} min reloj sobrecargados) }
+                          @if (bd.taskIds.length) {
+                            <div class="hist-task-links">
+                              Tareas:
+                              @for (tid of bd.taskIds.slice(0, 8); track tid) {
+                                <button type="button" class="link-btn" (click)="select(tid); focusTask(tid)">{{ taskTitleById().get(tid) ?? tid }}</button>
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
+                    }
+
+                    @let conflicts = activeConflicts();
+                    @if (conflicts.length) {
+                      <details class="task-advanced" open>
+                        <summary>Conflictos detallados ({{ conflicts.length }})</summary>
+                        <ul class="conflict-list">
+                          @for (cf of conflicts.slice(0, 25); track cf.id) {
+                            <li>
+                              <strong>{{ cf.resourceName }}</strong> · {{ shownDate(cf.start) }} → {{ shownDate(cf.end) }}
+                              ({{ cf.clockMinutes }} min reloj · exceso {{ (cf.excessUnitMinutes / 60).toFixed(2) }} h-u · {{ cf.demandPct.toFixed(0) }}% / {{ cf.capacityPct.toFixed(0) }}%)
+                              <span class="muted"> · {{ cf.cause }}</span>
+                              @for (tid of cf.taskIds; track tid) {
+                                <button type="button" class="link-btn" (click)="select(tid); focusTask(tid)">[{{ taskTitleById().get(tid) ?? tid }}]</button>
+                              }
+                            </li>
+                          }
+                        </ul>
+                      </details>
+                    }
+                  }
+                </div>
+              </div>
+            </section>
+          }
+          @if (levelComparison(); as cmp) {
+            <section class="level-compare" aria-label="Comparación de alternativas de nivelación">
+              <div class="plan-header">
+                <h3>Comparación de alternativas (con vs sin cortes)</h3>
+                <button class="btn btn-sm" type="button" (click)="levelComparison.set(null)">Cerrar</button>
+              </div>
+              <p class="muted">{{ cmp.summary }}</p>
+              <div class="compare-grid">
+                @for (alt of cmp.alternatives; track alt.key) {
+                  <article class="compare-card" [class.is-recommended]="cmp.recommendedKey === alt.key" [class.is-dominated]="alt.dominatedBy !== null">
+                    <div class="compare-card-head">
+                      <strong>{{ alt.label }}</strong>
+                      @if (cmp.recommendedKey === alt.key) {
+                        <span class="level-badge is-ok">Recomendada</span>
+                      } @else if (alt.dominatedBy) {
+                        <span class="level-badge is-warn">Dominada</span>
+                      } @else {
+                        <span class="level-badge">Pareto</span>
+                      }
+                    </div>
+                    <p class="small-label">{{ alt.tradeoff }}</p>
+                    <ul class="small-label">
+                      <li>Exceso residual: <strong>{{ duration(alt.proposal.metricsAfter.excessMinutes) }}</strong></li>
+                      <li>Inicio / Fin: {{ shownDate(alt.proposal.metricsAfter.start) }} → {{ shownDate(alt.proposal.metricsAfter.finish) }}</li>
+                      <li>Tareas desplazadas: {{ alt.proposal.metricsAfter.movedTasksCount }}</li>
+                      <li>Pausas automáticas nuevas: {{ alt.proposal.metricsAfter.newSplitsCount }}</li>
+                    </ul>
+                    <button type="button" class="btn btn-sm" [class.btn-primary]="cmp.recommendedKey === alt.key" (click)="adoptLevelAlternative(alt.key)">
+                      Previsualizar esta alternativa
+                    </button>
+                  </article>
+                }
+              </div>
+            </section>
+          }
+          @if (resourcePanel()) {
+            <label>Recurso para ver carga<select class="input" [value]="loadResource()" (change)="loadResource.set(value($event)); loadOffset.set(0)">
+              @for (resource of active.resources; track resource.id) { <option [value]="resource.id">{{ resource.name }}</option> }
+            </select></label>
+            @if (loadSelected(); as item) {
+              <h3>{{ resourceById().get(item.resourceId)?.name }}</h3>
+              @if (resourceById().get(item.resourceId)?.kind === 'material') {
+                <p>Consumo previsto · {{ item.quantity ?? 'Sin datos' }} {{ resourceById().get(item.resourceId)?.unit }}</p>
+              } @else {
+                <p>Carga {{ item.allocatedMinutes === null ? 'sin datos' : duration(item.allocatedMinutes) }} · capacidad {{ duration(item.capacityMinutes) }}</p>
+                <div class="load-legend">Dedicación prevista <span></span> Capacidad <i></i></div>
+                <div class="load-list">
+                  @for (part of item.intervals.slice(loadOffset(), loadOffset() + 16); track part.start) {
+                    <div class="load-slot">
+                      <span>{{ shownDate(part.start) }} → {{ shownDate(part.end) }}</span>
+                      <div class="load-track" [class.overloaded]="part.loadPct > part.capacityPct + 0.000001" aria-hidden="true">
+                        <span [style.width.%]="100 * part.loadPct / (part.loadPct > part.capacityPct ? part.loadPct : part.capacityPct)"></span>
+                        <i [style.left.%]="100 * part.capacityPct / (part.loadPct > part.capacityPct ? part.loadPct : part.capacityPct)"></i>
+                      </div>
+                      <span>{{ part.loadPct.toFixed(1) }} % / {{ part.capacityPct.toFixed(1) }} %</span>
+                    </div>
+                  }
+                </div>
+                <div class="toolbar">
+                  <button class="btn btn-sm" type="button" [disabled]="loadOffset() === 0" (click)="loadOffset.set(loadOffset() - 16)">Intervalos anteriores</button>
+                  <button class="btn btn-sm" type="button" [disabled]="loadOffset() + 16 >= item.intervals.length" (click)="loadOffset.set(loadOffset() + 16)">Intervalos siguientes</button>
+                </div>
+              }
+              <details><summary>Carga por tarea</summary><ul>
+                @for (entry of item.byTask.entries(); track entry[0]) {
+                  <li>{{ taskById().get(entry[0])?.title }} · {{ item.capacityMinutes === null ? entry[1] + ' ' + resourceById().get(item.resourceId)?.unit : duration(entry[1]) }}</li>
+                }
+              </ul></details>
+            }
+          }
+          @if (level(); as review) {
+            @let proposal = review.preview;
+            <section class="level-preview" aria-label="Vista previa de nivelación">
+              <div class="plan-header">
+                <h3>Vista previa de nivelación</h3>
+                <span class="level-badge" [class.is-ok]="proposal.verification.feasible" [class.is-warn]="!proposal.verification.feasible">{{ levelStatusLabel(proposal.status) }}</span>
+              </div>
+              <p class="muted small-label">Dirección: {{ proposal.direction === 'backward' ? 'Inversa' : 'Hacia delante' }} · {{ proposal.attempts }} pasada(s) · {{ proposal.timings.totalMs }} ms (verificación independiente {{ proposal.timings.verifyMs }} ms) · Heurística determinista (no garantiza óptimo global).</p>
+              <p>Inicio {{ shownDate(proposal.metricsBefore.start) }} → {{ shownDate(proposal.metricsAfter.start) }} · Fin original {{ shownDate(proposal.metricsBefore.finish) }} → propuesto {{ shownDate(proposal.metricsAfter.finish) }}</p>
+              <p>Intervalos con sobrecarga {{ proposal.metricsBefore.overloadIntervalCount }} → {{ proposal.metricsAfter.overloadIntervalCount }} · Exceso {{ duration(proposal.metricsBefore.excessMinutes) }} → {{ duration(proposal.metricsAfter.excessMinutes) }} · {{ proposal.metricsAfter.movedTasksCount }} tareas desplazadas ({{ duration(proposal.metricsAfter.totalShiftMinutes) }} acumulados)@if (proposal.metricsAfter.newSplitsCount > 0) { · <strong>{{ proposal.metricsAfter.newSplitsCount }} pausa(s) automática(s)</strong> ({{ duration(proposal.metricsAfter.newSplitMinutes) }}) }.</p>
+              @let autoCuts = proposedAutoCuts(proposal);
+              @if (autoCuts.length) {
+                <details class="task-advanced" open>
+                  <summary>Cortes automáticos propuestos ({{ autoCuts.length }})</summary>
+                  <ul>
+                    @for (ac of autoCuts; track ac.cutId) {
+                      <li><strong>{{ ac.taskTitle }}</strong> · tras {{ ac.after }} min · pausa {{ ac.gapLabel }}
+                        <span class="level-badge">Nivelación</span>
+                        <span class="muted"> · {{ ac.reason }}</span>
+                      </li>
+                    }
+                  </ul>
+                </details>
+              }
+              @if (proposal.economics; as ec) {
+                <p>Coste estimado: {{ formatMoneyMinor(ec.costBeforeMinor, ec.currency) }} → {{ formatMoneyMinor(ec.costAfterMinor, ec.currency) }}
+                  @if (ec.costDeltaMinor !== null) { (variación {{ formatMoneyMinor(ec.costDeltaMinor, ec.currency) }}) }
+                  · PV en corte: {{ formatMoneyMinor(ec.pvAtStatusBefore, ec.currency) }} → {{ formatMoneyMinor(ec.pvAtStatusAfter, ec.currency) }}
+                </p>
+              }
+              @for (w of proposal.warnings; track $index) { <p class="notice notice-info">{{ w }}</p> }
+              @if (proposal.unresolvedSummary.length) {
+                <details class="task-advanced">
+                  <summary>Conflictos o restricciones no resueltas ({{ proposal.unresolvedSummary.length }})</summary>
+                  <ul>@for (msg of proposal.unresolvedSummary; track $index) { <li>{{ msg }}</li> }</ul>
+                </details>
+              }
+              <ul>
+                @for (change of proposal.changes.slice(levelOffset(), levelOffset() + 30); track change.taskId) {
+                  <li><strong>{{ change.title }}{{ change.milestone ? ' (hito)' : '' }}</strong> ·
+                    {{ shownDate(change.from.start) }} – {{ shownDate(change.from.end) }} → {{ shownDate(change.to.start) }} – {{ shownDate(change.to.end) }}
+                    <span class="muted"> · {{ change.reason }}</span>
+                  </li>
+                }
+              </ul>
+              @if (proposal.changes.length > 30) {
+                <div class="toolbar">
+                  <p>{{ proposal.changes.length }} tareas desplazadas.</p>
+                  <button class="btn btn-sm" type="button" [disabled]="levelOffset() === 0" (click)="levelOffset.set(levelOffset() - 30)">Cambios anteriores</button>
+                  <button class="btn btn-sm" type="button" [disabled]="levelOffset() + 30 >= proposal.changes.length" (click)="levelOffset.set(levelOffset() + 30)">Cambios siguientes</button>
+                </div>
+              }
+              <div class="toolbar">
+                <button class="btn btn-primary" type="button" [disabled]="busy() || !proposal.changes.length || !proposal.verification.temporalFeasible || !proposal.verification.invariantsIntact" (click)="applyLevel()">Aplicar nivelación</button>
+                <button class="btn" type="button" [disabled]="busy()" (click)="level.set(null)">Cancelar nivelación</button>
+              </div>
+            </section>
+          }
+        </section>
+      }
+    }
+  } @else {
+    <section class="card">
+      <h1 class="page-title">Copiar al motor por minutos</h1>
+      <p>{{ store.activeProject()?.name }} conservará su calendario diario, sus resultados CPM y sus estimaciones PERT.</p>
+      <form class="fields" (submit)="proposeConversion($event)">
+        <label>Zona horaria de la copia<input class="input" name="zone" value="Europe/Madrid" required></label>
+        <button class="btn btn-primary" type="submit" [disabled]="busy()">Previsualizar copia</button>
+        <a class="btn" routerLink="/plan" [queryParams]="{ nuevo: 1 }">Nuevo plan por horas</a>
+      </form>
+      @if (conversion(); as preview) {
+        @let calculated = conversionSchedule()!;
+        <h2>{{ preview.project.name }}</h2>
+        <p>{{ preview.project.professionalPlan?.tasks?.length }} tareas · fin propuesto
+          {{ calculated.finish * 60000 | date:'yyyy-MM-dd HH:mm':'UTC' }} UTC</p>
+        <ul>@for (note of preview.notes; track note) { <li>{{ note }}</li> }
+          @for (issue of calculated.conflicts.slice(0, 10); track $index) { <li>{{ issue.message }}</li> }
+        </ul>
+        <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="confirmConversion()">Crear copia profesional</button>
+      }
+    </section>
+  }
+</div>

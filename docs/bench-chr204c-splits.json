@@ -1,0 +1,310 @@
+{
+  "capturedAt": "2026-12-23T14:56:44.716Z",
+  "nodeVersion": "v24.16.0",
+  "results": [
+    {
+      "label": "1000-sparse-forward-split1",
+      "tasks": 1000,
+      "deps": 999,
+      "splitTasks": 200,
+      "totalCuts": 200,
+      "validate": {
+        "n": 5,
+        "medianMs": 1.34,
+        "p95Ms": 1.42,
+        "maxMs": 1.95
+      },
+      "schedule": {
+        "n": 7,
+        "medianMs": 20.77,
+        "p95Ms": 23.68,
+        "maxMs": 25.95
+      },
+      "load": {
+        "n": 5,
+        "medianMs": 5.25,
+        "p95Ms": 5.7,
+        "maxMs": 5.88
+      },
+      "economics": {
+        "n": 5,
+        "medianMs": 8.26,
+        "p95Ms": 8.98,
+        "maxMs": 9.84
+      },
+      "sqliteRoundTrip": {
+        "n": 3,
+        "medianMs": 12.49,
+        "p95Ms": 12.49,
+        "maxMs": 27.31
+      },
+      "rssMiB": 159.5
+    },
+    {
+      "label": "1000-dense-forward-split2",
+      "tasks": 1000,
+      "deps": 4985,
+      "splitTasks": 200,
+      "totalCuts": 400,
+      "validate": {
+        "n": 5,
+        "medianMs": 1.7,
+        "p95Ms": 1.81,
+        "maxMs": 1.81
+      },
+      "schedule": {
+        "n": 7,
+        "medianMs": 21.69,
+        "p95Ms": 22.11,
+        "maxMs": 22.89
+      },
+      "load": {
+        "n": 5,
+        "medianMs": 4.32,
+        "p95Ms": 4.66,
+        "maxMs": 5.02
+      },
+      "economics": {
+        "n": 5,
+        "medianMs": 8.45,
+        "p95Ms": 8.49,
+        "maxMs": 8.68
+      },
+      "sqliteRoundTrip": {
+        "n": 3,
+        "medianMs": 17.99,
+        "p95Ms": 17.99,
+        "maxMs": 35.91
+      },
+      "rssMiB": 239.1
+    },
+    {
+      "label": "1000-sparse-backward-split1",
+      "tasks": 1000,
+      "deps": 999,
+      "splitTasks": 200,
+      "totalCuts": 200,
+      "validate": {
+        "n": 5,
+        "medianMs": 1.33,
+        "p95Ms": 1.55,
+        "maxMs": 4.71
+      },
+      "schedule": {
+        "n": 7,
+        "medianMs": 95.42,
+        "p95Ms": 99.11,
+        "maxMs": 100.65
+      },
+      "load": {
+        "n": 5,
+        "medianMs": 4.36,
+        "p95Ms": 4.7,
+        "maxMs": 5.22
+      },
+      "economics": {
+        "n": 5,
+        "medianMs": 8.22,
+        "p95Ms": 8.41,
+        "maxMs": 8.7
+      },
+      "sqliteRoundTrip": {
+        "n": 3,
+        "medianMs": 10.58,
+        "p95Ms": 10.58,
+        "maxMs": 22.81
+      },
+      "rssMiB": 375.1
+    },
+    {
+      "label": "1000-dense-backward-split3",
+      "tasks": 1000,
+      "deps": 4985,
+      "splitTasks": 200,
+      "totalCuts": 600,
+      "validate": {
+        "n": 5,
+        "medianMs": 1.28,
+        "p95Ms": 1.28,
+        "maxMs": 1.31
+      },
+      "schedule": {
+        "n": 7,
+        "medianMs": 98.31,
+        "p95Ms": 100.66,
+        "maxMs": 104.7
+      },
+      "load": {
+        "n": 5,
+        "medianMs": 4.52,
+        "p95Ms": 4.78,
+        "maxMs": 7.68
+      },
+      "economics": {
+        "n": 5,
+        "medianMs": 9.64,
+        "p95Ms": 9.67,
+        "maxMs": 10.5
+      },
+      "sqliteRoundTrip": {
+        "n": 3,
+        "medianMs": 18.7,
+        "p95Ms": 18.7,
+        "maxMs": 35.99
+      },
+      "rssMiB": 385.4
+    },
+    {
+      "label": "5000-sparse-forward-split1",
+      "tasks": 5000,
+      "deps": 4999,
+      "splitTasks": 1000,
+      "totalCuts": 1000,
+      "validate": {
+        "n": 5,
+        "medianMs": 3.1,
+        "p95Ms": 3.2,
+        "maxMs": 5.79
+      },
+      "schedule": {
+        "n": 7,
+        "medianMs": 97.18,
+        "p95Ms": 102.11,
+        "maxMs": 108.99
+      },
+      "load": {
+        "n": 5,
+        "medianMs": 21.84,
+        "p95Ms": 22.49,
+        "maxMs": 23.08
+      },
+      "economics": {
+        "n": 5,
+        "medianMs": 39.42,
+        "p95Ms": 40.17,
+        "maxMs": 41.75
+      },
+      "sqliteRoundTrip": {
+        "n": 3,
+        "medianMs": 67.76,
+        "p95Ms": 67.76,
+        "maxMs": 68.91
+      },
+      "rssMiB": 420.4
+    },
+    {
+      "label": "5000-dense-forward-split1",
+      "tasks": 5000,
+      "deps": 24985,
+      "splitTasks": 1000,
+      "totalCuts": 1000,
+      "validate": {
+        "n": 5,
+        "medianMs": 6.15,
+        "p95Ms": 6.33,
+        "maxMs": 8.56
+      },
+      "schedule": {
+        "n": 7,
+        "medianMs": 102.03,
+        "p95Ms": 114.38,
+        "maxMs": 119.34
+      },
+      "load": {
+        "n": 5,
+        "medianMs": 18.91,
+        "p95Ms": 19.52,
+        "maxMs": 19.64
+      },
+      "economics": {
+        "n": 5,
+        "medianMs": 41.3,
+        "p95Ms": 42.37,
+        "maxMs": 46.43
+      },
+      "sqliteRoundTrip": {
+        "n": 3,
+        "medianMs": 115.2,
+        "p95Ms": 115.2,
+        "maxMs": 116.73
+      },
+      "rssMiB": 445.1
+    },
+    {
+      "label": "5000-sparse-backward-split1",
+      "tasks": 5000,
+      "deps": 4999,
+      "splitTasks": 1000,
+      "totalCuts": 1000,
+      "validate": {
+        "n": 5,
+        "medianMs": 2.43,
+        "p95Ms": 2.62,
+        "maxMs": 5.84
+      },
+      "schedule": {
+        "n": 7,
+        "medianMs": 139.31,
+        "p95Ms": 146.8,
+        "maxMs": 152.38
+      },
+      "load": {
+        "n": 5,
+        "medianMs": 20.75,
+        "p95Ms": 21.88,
+        "maxMs": 22.99
+      },
+      "economics": {
+        "n": 5,
+        "medianMs": 38.69,
+        "p95Ms": 39,
+        "maxMs": 42.49
+      },
+      "sqliteRoundTrip": {
+        "n": 3,
+        "medianMs": 66.16,
+        "p95Ms": 66.16,
+        "maxMs": 67.94
+      },
+      "rssMiB": 484.7
+    },
+    {
+      "label": "5000-dense-backward-split2",
+      "tasks": 5000,
+      "deps": 24985,
+      "splitTasks": 1000,
+      "totalCuts": 2000,
+      "validate": {
+        "n": 5,
+        "medianMs": 5.83,
+        "p95Ms": 5.88,
+        "maxMs": 10.22
+      },
+      "schedule": {
+        "n": 7,
+        "medianMs": 160.06,
+        "p95Ms": 165.84,
+        "maxMs": 166.01
+      },
+      "load": {
+        "n": 5,
+        "medianMs": 20.9,
+        "p95Ms": 21.1,
+        "maxMs": 21.45
+      },
+      "economics": {
+        "n": 5,
+        "medianMs": 41.99,
+        "p95Ms": 42.14,
+        "maxMs": 44.33
+      },
+      "sqliteRoundTrip": {
+        "n": 3,
+        "medianMs": 111.71,
+        "p95Ms": 111.71,
+        "maxMs": 114.9
+      },
+      "rssMiB": 476.9
+    }
+  ]
+}

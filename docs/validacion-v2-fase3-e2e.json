@@ -1,0 +1,101 @@
+{
+  "passed": [
+    "creación, recurso, presupuesto, línea base, horas, avance físico, gasto y EVM histórico",
+    "registro de riesgos e incidencias, cartera y simulación con origen independiente",
+    "gasto interrumpido, contenido exacto del borrador y recuperación con una revisión",
+    "importación de horas, exportación JSON, reinicio y restauración en otro perfil, ventana móvil y teclado",
+    "costes, EVM, comparación, JSON, cartera y edición de 20 a 5.000 tareas"
+  ],
+  "exceptions": [],
+  "metrics": {
+    "sizes": [
+      {
+        "count": 20,
+        "mounted": 20,
+        "plannedCostMs": 0.07,
+        "evmMs": 0.1,
+        "comparisonMs": 0.25,
+        "encodeMs": 0.13,
+        "validateImportMs": 0.63,
+        "portfolioMs": 131.01,
+        "edit": {
+          "handlerMs": 17.8,
+          "twoFramesMs": 33.9,
+          "persistenceMs": 52.2
+        }
+      },
+      {
+        "count": 100,
+        "mounted": 24,
+        "plannedCostMs": 0.05,
+        "evmMs": 0.09,
+        "comparisonMs": 0.51,
+        "encodeMs": 0.47,
+        "validateImportMs": 1.49,
+        "portfolioMs": 133.85,
+        "edit": {
+          "handlerMs": 11.3,
+          "twoFramesMs": 43.5,
+          "persistenceMs": 103.9
+        }
+      },
+      {
+        "count": 350,
+        "mounted": 24,
+        "plannedCostMs": 0.18,
+        "evmMs": 0.39,
+        "comparisonMs": 1.05,
+        "encodeMs": 1.55,
+        "validateImportMs": 3.99,
+        "portfolioMs": 141.99,
+        "edit": {
+          "handlerMs": 20.1,
+          "twoFramesMs": 36.6,
+          "persistenceMs": 112.3
+        }
+      },
+      {
+        "count": 1000,
+        "mounted": 24,
+        "plannedCostMs": 0.37,
+        "evmMs": 0.5,
+        "comparisonMs": 2.87,
+        "encodeMs": 4.4,
+        "validateImportMs": 11.63,
+        "portfolioMs": 194.38,
+        "edit": {
+          "handlerMs": 53.8,
+          "twoFramesMs": 83.9,
+          "persistenceMs": 269.5
+        }
+      },
+      {
+        "count": 5000,
+        "mounted": 24,
+        "plannedCostMs": 1.69,
+        "evmMs": 1.98,
+        "comparisonMs": 17.82,
+        "encodeMs": 22.24,
+        "validateImportMs": 48.78,
+        "portfolioMs": 322.87,
+        "edit": {
+          "handlerMs": 224.8,
+          "twoFramesMs": 269.8,
+          "persistenceMs": 1035.9
+        }
+      }
+    ],
+    "serverReadyMs": 127,
+    "readyFromServerStartMs": 660,
+    "advanceToReceiptMs": 48.64,
+    "expenseToReceiptMs": 52.13,
+    "historicalDateToReceiptMs": 62.07,
+    "eventPreviewMs": 53.53,
+    "importReviewToReceiptMs": 370.39,
+    "portableExportMs": 148.61,
+    "cpuAfterSaveMsIn2s": 2012,
+    "nodeRssMiB": 286,
+    "browserWorkingSetMiB": 631
+  },
+  "browser": "158.0.8127.89"
+}

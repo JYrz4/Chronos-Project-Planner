@@ -1,0 +1,104 @@
+================================================================================
+  CHRONOS v1.3 — GUIA RAPIDA DE USO (ESPANOL)
+  Estudio interactivo de planificacion temporal, Gantt, PERT/CPM y Kanban
+================================================================================
+
+1. COMO INICIAR CHRONOS CON DOBLE CLIC
+--------------------------------------
+  1) Haz doble clic en el archivo:
+       INICIAR_CHRONOS.cmd
+     (situado en la raiz de esta carpeta).
+  2) La primera vez comprobara automaticamente si faltan dependencias
+     locales o la compilacion y los preparara sin permisos de administrador.
+  3) Cuando el servidor local este listo, tu navegador se abrira
+     automaticamente en la direccion exacta asignada (por defecto
+     http://127.0.0.1:4300; si ese puerto esta ocupado, buscara otro libre).
+  4) Si vuelves a hacer doble clic mientras Chronos ya esta abierto, no
+     creara otra instancia duplicada: simplemente reabrira la ventana en el
+     navegador.
+
+  Requisito unico previo: tener instalado Node.js LTS (v24 o superior).
+
+2. COMO CERRAR CHRONOS DE FORMA SEGURA
+-------------------------------------
+  1) Asegurate de que el indicador muestra "Guardado en SQLite"
+     (o pulsa Ctrl+S / el boton "Guardar" antes de salir).
+  2) Cierra la pestana del navegador.
+  3) Ve a la ventana negra de consola abierta por INICIAR_CHRONOS.cmd y
+     pulsa Ctrl+C y espera el mensaje de cierre. Si hay una copia pendiente
+     y las copias automaticas estan activas, Chronos intentara completarla
+     y avisara de cualquier fallo. Cerrar la ventana con la X conserva los
+     datos en SQLite, pero omite esa copia final.
+
+  Si el indicador del proyecto no dice "Guardado en SQLite", ese proyecto
+  tiene cambios sin confirmar. El selector de proyectos los marca con
+  "(cambios sin confirmar)".
+
+3. DONDE SE GUARDAN TUS PROYECTOS Y COPIAS DE SEGURIDAD
+-------------------------------------------------------
+  La instalacion predeterminada guarda datos y copias fuera del codigo:
+
+  - En Windows: %LOCALAPPDATA%\Chronos\chronos.sqlite
+  - Copias automaticas locales: %LOCALAPPDATA%\Chronos\backups\
+
+  Antes de actualizar desde v1.0, cierra la instancia anterior. Chronos
+  verifica una instantanea SQLite y conserva el origen. Si detecta un
+  destino anterior con contenido distinto, conserva ambas bases para revision.
+
+  Desde la pestana "Informes" -> seccion "Copias de seguridad automaticas"
+  puedes:
+    * Elegir una carpeta externa opcional (por ejemplo una memoria USB,
+      OneDrive o carpeta sincronizada) con el boton "Examinar...".
+    * Configurar la retencion: copias recientes, horarias, diarias y
+      semanales. Las copias manuales y las previas a restaurar no se
+      borran automaticamente. Reducir la retencion pide confirmacion.
+    * Descargar una copia completa (en partes si es muy grande) o
+      restaurar copias anteriores tras ver una vista previa.
+    * Importar una copia ajena no cambia tus ajustes de copias.
+    * Revisar por separado si la copia local y la copia externa se verificaron.
+
+  "Borrador local" y "Conflicto" son estados distintos de guardado en SQLite.
+  Los borradores del navegador dependen del puerto. Usa Borradores >
+  Descargar borrador antes de cambiar de direccion e importalo en Informes.
+
+  Si borras un proyecto por accidente, ve a "Espacios" -> "Papelera de
+  proyectos eliminados" y pulsa "Recuperar".
+
+  SI LA BASE DE DATOS ESTA DANADA
+  Chronos no arranca, no toca el archivo y muestra los pasos. Con Chronos
+  cerrado, en una consola dentro de esta carpeta:
+      npm run recover -- --list                 (diagnostico y copias)
+      npm run recover -- --set-aside --confirm  (aparta el archivo, sin borrarlo)
+  Despues inicia Chronos y restaura la copia elegida en "Informes".
+
+4. PRIMEROS PASOS EN CLASE (1 MINUTO)
+-------------------------------------
+  Al abrir Chronos por primera vez veras la pantalla de bienvenida limpia
+  (sin proyectos de demostracion cargados).
+
+  - Para un ejercicio rapido de clase:
+      Pulsa "Abrir tabla vacia" (o ve a la pestana "Tabla").
+      Escribe codigo, nombre, duracion y predecesoras —o pulsa
+      "Pegar desde Excel" y pega tu tabla con Ctrl+V—.
+      Elige "Laborables (L-V)" o "Dias naturales (L-D)" segun el enunciado.
+      Chronos calcula automaticamente el Gantt, la red PERT/CPM, la ruta
+      critica y las holguras.
+  - Para explorar ejemplos guiados (opcional):
+      Pulsa "Cargar ejemplos (opcional)" en Bienvenida o Espacios. Puedes
+      retirarlos en cualquier momento con "Retirar ejemplos" sin afectar
+      nunca a tus proyectos reales.
+
+5. DOCUMENTACION COMPLETA
+-------------------------
+  - Manual ilustrado paso a paso (con capturas reales y ejercicio resuelto):
+      MANUAL-DE-USUARIO.md
+  - Informacion tecnica del proyecto:
+      README.md
+      docs/ARCHITECTURE.md
+      docs/ALGORITHMS.md
+      docs/TESTING-AND-PERFORMANCE.md
+
+================================================================================
+  Aviso: Las estimaciones PERT, fechas calculadas y costes orientativos son
+  herramientas de apoyo conceptual y no constituyen predicciones garantizadas.
+================================================================================

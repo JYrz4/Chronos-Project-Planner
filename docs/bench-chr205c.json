@@ -1,0 +1,85 @@
+{
+  "generatedAt": "2026-12-23T18:47:14.882Z",
+  "results": [
+    {
+      "label": "1k-tasks-40-resources",
+      "tasks": 1000,
+      "resources": 40,
+      "groups": 10,
+      "scheduleMs": 12.47,
+      "rbsRowCount": 50,
+      "availIssueCount": 0,
+      "flattenMs": 1.04,
+      "oneResourceHistMs": 2,
+      "oneResourceBuckets": 2,
+      "oneResourceConflicts": 4,
+      "allRbsAggMs": 16.63,
+      "rbsGroupsAggregated": 10,
+      "compareMs": 1222.81,
+      "recommendedKey": "no-splits",
+      "summary": "Se recomienda «Sin cortes automáticos» para evitar fragmentación innecesaria.",
+      "alternatives": [
+        {
+          "key": "no-splits",
+          "paretoOptimal": true,
+          "dominatedBy": null,
+          "excessMinutes": 194400,
+          "finish": 29461920,
+          "newSplitsCount": 0,
+          "movedTasksCount": 80,
+          "elapsedMs": 627
+        },
+        {
+          "key": "with-splits",
+          "paretoOptimal": true,
+          "dominatedBy": null,
+          "excessMinutes": 194400,
+          "finish": 29461920,
+          "newSplitsCount": 0,
+          "movedTasksCount": 80,
+          "elapsedMs": 594
+        }
+      ]
+    },
+    {
+      "label": "5k-tasks-120-resources",
+      "tasks": 5000,
+      "resources": 120,
+      "groups": 15,
+      "scheduleMs": 24.35,
+      "rbsRowCount": 135,
+      "availIssueCount": 0,
+      "flattenMs": 0.13,
+      "oneResourceHistMs": 1.91,
+      "oneResourceBuckets": 2,
+      "oneResourceConflicts": 4,
+      "allRbsAggMs": 107.59,
+      "rbsGroupsAggregated": 15,
+      "compareMs": 3340.38,
+      "recommendedKey": "no-splits",
+      "summary": "Se recomienda «Sin cortes automáticos» para evitar fragmentación innecesaria.",
+      "alternatives": [
+        {
+          "key": "no-splits",
+          "paretoOptimal": true,
+          "dominatedBy": null,
+          "excessMinutes": 1120800,
+          "finish": 29461620,
+          "newSplitsCount": 0,
+          "movedTasksCount": 0,
+          "elapsedMs": 1670
+        },
+        {
+          "key": "with-splits",
+          "paretoOptimal": true,
+          "dominatedBy": null,
+          "excessMinutes": 1120800,
+          "finish": 29461620,
+          "newSplitsCount": 0,
+          "movedTasksCount": 0,
+          "elapsedMs": 1670
+        }
+      ]
+    }
+  ]
+}

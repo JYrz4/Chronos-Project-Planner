@@ -1,0 +1,133 @@
+<section class="card series" aria-label="Editor de recurrencias" (input)="clear()" (change)="clear()">
+  <header><h2>Recurrencias</h2><button type="button" class="btn btn-sm" (click)="close.emit()">Cerrar editor</button></header>
+  <div class="controls">
+    <label>Serie<select class="input" aria-label="Serie" [ngModel]="series?.id ?? ''" (ngModelChange)="choose($event)">
+      <option value="">Nueva serie</option>
+      @for(s of plan.series; track s.id){ <option [value]="s.id">{{s.revisions.at(-1)?.template?.title}} · {{s.id.slice(0,6)}} {{s.ended?'· Finalizada':''}}</option> }
+    </select></label>
+    @if(series){
+      <label>Ámbito<select class="input" aria-label="Ámbito" [(ngModel)]="scope" (ngModelChange)="load()">
+        <option value="">Elige una operación</option>
+        @if(!series.ended && slotId){
+          <option value="single">Sólo esta ocurrencia</option>
+          <option value="future">Esta y las futuras</option>
+          <option value="cancel">Cancelar ocurrencia</option>
+          <option value="stop">Finalizar desde esta fecha</option>
+          <option value="end">Retirar toda la serie</option>
+        }
+        <option value="all">{{series.ended?'Reabrir serie':'Toda la serie'}}</option>
+      </select></label>
+      @if(scope==='single'||scope==='future'||scope==='cancel'||scope==='stop'){
+        @if(activeSlots.length>50){
+          <label>Grupo de fechas<select class="input" [ngModel]="slotPage" (ngModelChange)="goToGroup($event)">
+            @for(s of activeSlots.slice(0, (activeSlots.length+49)/50);track $index){
+              <option [ngValue]="$index">{{activeSlots[$index*50].nominal.slice(0,10)}} …</option>
+            }
+          </select></label>
+        }
+        <label>Ocurrencia nominal<select class="input" aria-label="Ocurrencia nominal" [(ngModel)]="slotId" (ngModelChange)="load()">
+          @for(s of activeSlots.slice(slotPage*50,slotPage*50+50);track s.id){<option [value]="s.id">{{s.nominal.replace('T',' ')}}</option>}
+        </select></label>
+      }
+    }
+    @if(scope==='all'||scope==='future'||scope==='create'||scope==='single'){
+      <label>Título<input class="input" maxlength="500" [(ngModel)]="template.title" aria-label="Título de serie"></label>
+      <label>Duración en minutos<input class="input" type="number" min="0" [(ngModel)]="template.duration"></label>
+      @if(scope==='single'){
+        <label>Inicio fijo<input class="input" type="datetime-local" [(ngModel)]="singleAt"></label>
+        <label>Hora repetida<select class="input" [(ngModel)]="rule.fold"><option value="earlier">Primera</option><option value="later">Segunda</option></select></label>
+      } @else {
+        <label>Tiempo<select class="input" [(ngModel)]="template.basis"><option value="working">Laborable</option><option value="elapsed">Transcurrido</option></select></label>
+        <label>Responsable<input class="input" maxlength="200" [(ngModel)]="template.owner"></label>
+      }
+    }
+  </div>
+  @if(scope==='create'||scope==='future'||scope==='all'){
+    <div class="controls">
+      <label>Desde · {{plan.timeZone}}<input class="input" aria-label="Desde fecha" type="datetime-local" [(ngModel)]="rule.start"></label>
+      <label>Frecuencia<select class="input" aria-label="Frecuencia" [(ngModel)]="rule.frequency">
+        <option value="daily">Diaria</option><option value="weekly">Semanal</option><option value="monthly">Mensual</option><option value="yearly">Anual</option>
+      </select></label>
+      <label>Intervalo<input class="input short" type="number" min="1" max="366" [(ngModel)]="rule.interval"></label>
+      @if(rule.frequency==='weekly'){
+        <div class="days" role="group" aria-label="Días de la semana">
+          @for(day of order;track day){
+            <button type="button" class="btn btn-sm" [attr.aria-label]="days[day]" [attr.aria-pressed]="rule.weekdays.includes(day)" (click)="toggle(day);clear()">{{days[day].slice(0,2)}}</button>
+          }
+        </div>
+      }
+      @if(rule.frequency==='monthly'){
+        <label>Patrón mensual<select class="input" aria-label="Patrón mensual" [(ngModel)]="ordinal">
+          @for(name of ['Día del mes','Primero','Segundo','Tercero','Cuarto','Quinto'];track name){<option [ngValue]="$index">{{name}}</option>}
+          <option [ngValue]="-1">Último</option>
+        </select></label>
+        @if(ordinal){
+          <label>Día semanal<select class="input" aria-label="Día semanal" [(ngModel)]="weekday">@for(day of order;track day){<option [ngValue]="day">{{days[day]}}</option>}</select></label>
+        } @else {<label>Día del mes<input class="input short" type="number" min="1" max="31" [(ngModel)]="rule.day"></label>}
+      }
+      <label>Finalización<select class="input" aria-label="Finalización" [(ngModel)]="untilMode">
+        <option [ngValue]="false">Por cantidad</option><option [ngValue]="true">Por fecha</option>
+      </select></label>
+      @if(untilMode){<label>Hasta inclusive<input class="input" type="date" [(ngModel)]="rule.until"></label>}
+      @else {<label>Ocurrencias<input class="input short" type="number" min="1" max="4999" [(ngModel)]="rule.count"></label>}
+    </div>
+    <div class="controls">
+      <label>Calendario<select class="input" aria-label="Calendario de serie" [(ngModel)]="template.calendarId">
+        <option [ngValue]="null">Del proyecto</option>
+        @for(c of plan.calendars;track c.id){<option [value]="c.id">{{c.name}}</option>}
+      </select></label>
+      <label>Inicio nominal<select class="input" aria-label="Política de inicio" [(ngModel)]="rule.policy">
+        <option value="next">Primer hueco desde la fecha</option>
+        <option value="fixed">Exigir hora exacta</option>
+        <option value="skip">Omitir si está cerrado</option>
+      </select></label>
+      <label>Hora repetida<select class="input" [(ngModel)]="rule.fold"><option value="earlier">Primera</option><option value="later">Segunda</option></select></label>
+      <label>Excluir fechas<input class="input" placeholder="AAAA-MM-DD, …" [(ngModel)]="exclusions"></label>
+      <label>Añadir fechas<input class="input" placeholder="AAAA-MM-DD, …" [(ngModel)]="extras"></label>
+    </div>
+    @if(plan.resources.length){
+      <div class="controls">
+        <label>Recurso<select class="input" aria-label="Recurso de serie" [(ngModel)]="resource">
+          <option value="">Elige recurso</option>
+          @for(r of plan.resources;track r.id){<option [value]="r.id">{{r.name}}</option>}
+        </select></label>
+        <label>% o cantidad<input type="number" class="input short" [(ngModel)]="units"></label>
+        <button type="button" class="btn btn-sm" [disabled]="!resource" (click)="add()">Asignar a la plantilla</button>
+        @for(a of template.assignments;track a.resourceId){
+          <button type="button" class="btn btn-sm" (click)="template.assignments.splice($index,1);clear()">Quitar {{name(a.resourceId)}} · {{a.amount}}</button>
+        }
+      </div>
+    }
+    @if(scope==='all' && series && series.revisions.at(-1)?.from){<p>Se propone la última regla para toda la serie. Revisa la fecha inicial y el final para conservar el tramo anterior.</p>}
+    @if(series){<label><input type="checkbox" [(ngModel)]="reset"> Sustituir excepciones de plantilla y permitir retirar excepciones fuera de la regla. Se mantienen las cancelaciones.</label>}
+    <p>Se omiten días y horas inexistentes sin contarlos. Las exclusiones sí consumen una fecha. Una modificación de hora crea fechas nominales nuevas. Límite del plan de 5.000 filas, 25.000 enlaces y 25.000 asignaciones.</p>
+  }
+  @if(scope==='single'){<p>Fija el inicio de esta tarea. Puedes editar asignaciones y otras propiedades en su inspector.</p>}
+  @if(scope==='end'||scope==='stop'||scope==='cancel'){<p>Se retiran sólo ocurrencias sin referencias protegidas. Si hay conflictos se bloquea toda la operación.</p>}
+  @if(base!==project()){<p role="alert">Ha cambiado el proyecto. Cierra y vuelve a abrir el editor.</p>}
+  @if(error){<p role="alert" class="notice notice-error">{{error}}</p>}
+  <div class="controls">
+    <button class="btn btn-primary" type="button" [disabled]="!scope || busy() || base!==project()" (click)="preview()">Revisar recurrencia</button>
+    @if(proposal;as pv){
+      <button class="btn btn-primary" type="button" [disabled]="busy() || base!==project() || !!pv.result.errors.length" (click)="apply.emit(pv)">Confirmar serie</button>
+      <button class="btn" type="button" (click)="clear()">Cancelar propuesta</button>
+      <strong role="status">{{counts}}</strong>
+    }
+  </div>
+  @if(proposal;as pv){
+    @if(pv.result.errors.length){<div class="notice notice-error" role="alert">@for(message of pv.result.errors.slice(0,10);track $index){<div>{{message}}</div>}Total de conflictos · {{pv.result.errors.length}}</div>}
+    @if(pv.result.notes.length){<div class="notes" tabindex="0">@for(note of pv.result.notes.slice(0,15);track $index){<div>{{note}}</div>}Total de avisos · {{pv.result.notes.length}}</div>}
+    <div class="controls">
+      <strong>Fechas previstas · {{plan.timeZone}}</strong>
+      <button class="btn btn-sm" type="button" [disabled]="!page" (click)="page=page-1">Anterior</button>
+      <span>Página {{page+1}}</span>
+      <button class="btn btn-sm" type="button" [disabled]="(page+1)*12>=pv.result.entries.length" (click)="page=page+1">Siguiente</button>
+    </div>
+    <div class="list" tabindex="0">
+      <table><thead><tr><th>Fecha nominal</th><th>Inicio previsto</th><th>Resultado</th></tr></thead>
+      <tbody>@for(e of pv.result.entries.slice(page*12,page*12+12);track e.id){
+        <tr><td>{{e.nominal.replace('T',' ')}}</td><td>{{e.start?.replace('T',' ') ?? '—'}}</td><td>{{e.status}} {{e.moved?'· desplazada':''}} {{e.exception?'· excepción':''}}</td></tr>
+      }</tbody></table>
+    </div>
+  }
+</section>
