@@ -759,3 +759,59 @@ describe('CHR-206-B · Diagnósticos de factibilidad, progreso y cancelación', 
     assert.equal(res.conflicts.some((c) => c.severity === 'error'), false);
   });
 });
+
+describe('GP-QA-001 · ventanas de cartera', () => {
+  for (const gap of [0, 120]) {
+    it('MFO fija el fin, no el inicio, con pausa de ' + gap, () => {
+      const res = scheduleMultiProject([
+        project('p', 'Origen', [mt('a', 120, {
+          constraint: { kind: 'MFO', at: at(0, 14) },
+          cuts: gap ? [{ id: 'pause', after: 60, gap: { basis: 'elapsed', minutes: gap } }] : [],
+        })]),
+        project('q', 'Entrega', [mt('b', 60)]),
+      ], [link('fs', 'p', 'a', 'q', 'b', { type: 'FS' })]);
+      assert.equal(res.status, 'feasible', res.conflicts.map(c => c.message).join(' | '));
+      assert.deepEqual(spanOf(res, 'p', 'a'), [at(0, 12) - gap, at(0, 14)]);
+      assert.deepEqual(spanOf(res, 'q', 'b'), [at(0, 14), at(0, 15)]);
+    });
+  }
+
+  it('ALAP inversa respeta la sucesora directa aunque otra rama tenga holgura', () => {
+    const res = scheduleMultiProject([
+      project('p', 'Origen', [mt('a', 120, { constraint: { kind: 'ALAP', at: null } })], {
+        backward: { finishBy: at(4, 16), useStart: true },
+      }),
+      project('q', 'Entrega', [mt('b', 60), mt('long', 480)]),
+    ], [link('fs', 'p', 'a', 'q', 'b', { type: 'FS' })]);
+    assert.equal(res.status, 'feasible', res.conflicts.map(c => c.message).join(' | '));
+    assert.deepEqual(spanOf(res, 'p', 'a'), [at(0, 8), at(0, 10)]);
+    assert.deepEqual(spanOf(res, 'q', 'b'), [at(0, 10), at(0, 11)]);
+  });
+});
+
+it('GP-QA-001 · oráculo minuto a minuto de enlaces mixtos con desfase', () => {
+  // One 08:00–16:00 shift. Enumerate legal starts independently of the engine:
+  // minimize the forward start, then maximize the reverse start at that instant.
+  for (const type of ['FS', 'SS', 'FF', 'SF'] as const) {
+    for (const lagMinutes of [-30, 0, 90]) {
+      const pairs = [];
+      for (let b = 0; b <= 420 && !pairs.length; b++) {
+        for (let a = 360; a >= 0; a--) {
+          if (a + (type[0] === 'F' ? 120 : 0) + lagMinutes <= b + (type[1] === 'F' ? 60 : 0)) {
+            pairs.push([a, b]);
+            break;
+          }
+        }
+      }
+      const result = scheduleMultiProject([
+        project('p', 'Origen', [mt('a', 120, { constraint: { kind: 'ALAP', at: null } })], {
+          backward: { finishBy: at(0, 16), useStart: true },
+        }),
+        project('q', 'Entrega', [mt('b', 60), mt('long', 480)]),
+      ], [link('edge', 'p', 'a', 'q', 'b', { type, lagMinutes, lagBasis: 'elapsed' })]);
+      assert.equal(result.status, 'feasible', type + ' ' + lagMinutes);
+      assert.deepEqual([findTiming(result, 'p', 'a').start - at(0, 8),
+        findTiming(result, 'q', 'b').start - at(0, 8)], pairs[0], type + ' ' + lagMinutes);
+    }
+  }
+});

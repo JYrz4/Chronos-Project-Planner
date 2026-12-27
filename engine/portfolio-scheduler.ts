@@ -728,7 +728,6 @@ export function scheduleMultiProject(
             ctx.released || !ctx.reverse ? (nominal ?? ctx.floor) : (nominal ?? baseStart),
             node.task.leveledStart ?? baseStart,
             kind === 'SNET' || kind === 'MSO' ? at! : baseStart,
-            kind === 'MFO' && at !== null ? at : baseStart,
           ),
           end: kind === 'FNET' || kind === 'MFO' ? at! : baseStart,
         },
@@ -978,9 +977,6 @@ export function scheduleMultiProject(
       // - Backward projects: late (against finishBy) by default, ASAP tasks stay early.
       // Tasks from unreleased backward projects without an early placement (roots) are
       // placed here at their latest admissible position before their successors/finishBy.
-      const mixedReverse = [...nodes.values()].some(
-        (n) => contexts.get(n.projectId)?.reverse && !n.task.manual && n.task.constraint.kind === 'ASAP',
-      );
       for (const key of reversed) {
         const node = nodes.get(key)!;
         const ctx = contexts.get(node.projectId)!;
@@ -991,11 +987,8 @@ export function scheduleMultiProject(
 
         if (ctx.reverse) {
           if (node.task.constraint.kind === 'ASAP') continue;
-          const useLocal = mixedReverse || !earlyItem;
-          if (!useLocal) {
-            if (last) selectedMap.set(key, last);
-            continue;
-          }
+          // A forward successor may stay early even if its late date has slack.
+          // Bound every reverse placement by the selected successor dates.
           const localHigh = allowedHigh(node, ctx, selectedMap, lateHorizon);
           const local = node.task.cuts?.length
             ? latestWithCuts(axis, node.task.cuts, localHigh, ctx.projectAxis)
