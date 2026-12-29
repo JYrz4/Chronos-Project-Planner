@@ -280,7 +280,10 @@ describe('CHR-206-B · Dependencias externas persistentes: CRUD, validación y c
       assert.equal(db.portfolio.getExternalLinksRevision(), revBefore);
 
       // Direct engine trace: ordered steps with project, task, scope, type, direction
-      const direct = detectGlobalCycle(inputFromDb(db), db.portfolio.listExternalDependencies(), {
+      // Equal updated_at timestamps can rotate the DFS trace. Fix the fixture's
+      // traversal order so the exact four-step assertion is deterministic.
+      const inputs = inputFromDb(db).sort((a, b) => b.projectId.localeCompare(a.projectId));
+      const direct = detectGlobalCycle(inputs, db.portfolio.listExternalDependencies(), {
         id: 'candidate',
         sourceProjectId: 'proj-b', sourceProjectLineage: null, sourceTaskId: 'b2',
         targetProjectId: 'proj-a', targetProjectLineage: null, targetTaskId: 'a1',
