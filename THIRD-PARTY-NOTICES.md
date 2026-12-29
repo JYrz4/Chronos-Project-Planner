@@ -1,4 +1,4 @@
-# Avisos de Licencias y Componentes de Terceros — Chronos `2.0.0-beta.1`
+# Avisos de Licencias y Componentes de Terceros — Chronos `2.0.0-beta.2`
 
 Chronos se distribuye bajo licencia **MIT** (texto completo incluido en [`LICENSE`](LICENSE)). Todas las distribuciones preparadas para Windows x64 incluyen los textos completos de licencia (no únicamente enlaces URL).
 

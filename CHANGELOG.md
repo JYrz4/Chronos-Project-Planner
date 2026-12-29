@@ -1,5 +1,12 @@
 # Cambios de Chronos
 
+## 2.0.0-beta.2 - Candidata correctiva privada
+
+- Corrige la factibilidad de tareas con fin obligatorio MFO, incluidas tareas divididas.
+- Limita la programación inversa por las fechas seleccionadas de las sucesoras directas, conservando el cálculo de holguras.
+- Añade cuatro regresiones de cartera y estabiliza el orden de una prueba de detección de ciclos.
+- Conserva el esquema de datos y la condición beta. Modalidad B autocontenida fuera del alcance; sigue pendiente la validación en proyectos reales.
+
 ## 2.0.0-beta.1 · Primera beta pública
 
 - Versión de evaluación derivada de la línea privada 2.0.0-dev.6 (CHR-300), con corrección determinista de la selección de tipos de cambio y revisiones independientes.

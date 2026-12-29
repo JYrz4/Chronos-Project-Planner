@@ -1,6 +1,6 @@
 {
   "name": "chronos-planner",
-  "version": "2.0.0-beta.1",
+  "version": "2.0.0-beta.2",
   "private": true,
   "description": "Chronos \u2014 Plataforma de planificaci\u00f3n temporal, ruta cr\u00edtica (CPM) y asignaci\u00f3n de recursos",
   "type": "module",
